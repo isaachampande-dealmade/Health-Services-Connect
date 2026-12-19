@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#075e54"><link rel="manifest" href="manifest.webmanifest">
+<title>Health Services Connect</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><div class="mark">+</div><div><strong>Health Services Connect</strong><small>Healthcare at your doorstep</small></div></div>
+  <span class="tag">Zambia</span>
+</header>
+<main>
+<section class="hero">
+  <div><p class="eyebrow">CARE THAT COMES TO YOU</p><h1>Find trusted healthcare support, wherever you are.</h1>
+  <p>Request a home, workplace or agreed-location visit from an eligible healthcare provider.</p></div>
+  <div class="hero-icon">✚</div>
+</section>
+<nav class="tabs" aria-label="Main sections">
+<button class="tab active" data-tab="client">Find care</button><button class="tab" data-tab="provider">Provider registration</button><button class="tab" data-tab="admin">Admin demo</button>
+</nav>
+<section id="client" class="panel active">
+ <div class="section-head"><div><p class="eyebrow">CLIENT PORTAL</p><h2>Request a healthcare visit</h2></div><span class="step">01 / 03</span></div>
+ <form id="clientForm" class="form-grid">
+  <label>Full name<input name="name" required placeholder="Your full name"></label>
+  <label>Phone number<input name="phone" required type="tel" placeholder="e.g. 097..."></label>
+  <label>Service required<select name="service" required><option value="">Choose a service</option><option>Antenatal care</option><option>ART follow-up / adherence support</option><option>Postnatal care</option><option>Palliative care</option><option>Other healthcare service</option></select></label>
+  <label>Preferred visit date<input name="date" type="date" required></label>
+  <label>Preferred time<input name="time" type="time" required></label>
+  <label>Visit location<input name="location" required placeholder="House, area, town or landmark"></label>
+  <label class="full">Additional details<textarea name="details" rows="3" placeholder="Tell us what assistance is needed. Avoid sharing unnecessary sensitive medical details here."></textarea></label>
+  <div class="full"><button class="primary" type="submit">Continue to payment</button></div>
+ </form>
+ <div id="paymentPanel" class="subpanel hidden">
+  <h3>Pay Health Services Connect</h3><p>Pay the displayed service amount using one of the central receiving numbers below. Confirm the account name before sending.</p>
+  <div class="numbers"><div><small>Airtel Money</small><strong>0779250094</strong></div><div><small>MTN MoMo</small><strong>0962616617</strong></div></div>
+  <p class="account">Account holder: <strong>Isaac Hampande</strong></p>
+  <form id="proofForm" class="form-grid">
+   <label>Amount paid (ZMW)<input name="amount" type="number" min="1" step="0.01" required placeholder="Enter amount"></label>
+   <label>Mobile money network<select name="network" required><option value="">Select network</option><option>Airtel Money</option><option>MTN MoMo</option></select></label>
+   <label>Transaction reference<input name="reference" required placeholder="Enter transaction ID"></label>
+   <label>Payment date<input name="paidDate" type="date" required></label>
+   <label class="full">Upload payment screenshot<input name="proof" type="file" accept="image/*" required></label>
+   <p class="hint full">A screenshot is evidence for review, not automatic proof of cleared funds. An administrator must verify the transaction.</p>
+   <div class="full"><button class="primary" type="submit">Submit payment proof</button></div>
+  </form>
+  <div id="clientMessage" class="notice hidden"></div>
+ </div>
+</section>
+<section id="provider" class="panel">
+ <div class="section-head"><div><p class="eyebrow">PROVIDER PORTAL</p><h2>Register as a healthcare provider</h2></div><span class="step">02 / 03</span></div>
+ <form id="providerForm" class="form-grid">
+  <label>Full name<input name="name" required></label><label>Phone number<input name="phone" type="tel" required></label>
+  <label>NRC number<input name="nrc" required></label><label>Professional qualification<input name="qualification" required placeholder="e.g. Registered Nurse"></label>
+  <label>Registration / licence number<input name="licence" required></label><label>Affiliated facility<input name="facility" required></label>
+  <label>Services offered<select name="service" required><option value="">Choose main service</option><option>Antenatal care</option><option>ART follow-up / adherence support</option><option>Postnatal care</option><option>Palliative care</option><option>Other healthcare service</option></select></label>
+  <label>Operating area<input name="area" required placeholder="Town / district"></label>
+  <label>Mobile-money network for payouts<select name="network" required><option value="">Choose network</option><option>Airtel Money</option><option>MTN MoMo</option></select></label>
+  <label>Phone number registered in your own name<input name="payout" type="tel" required placeholder="Provider payout number"></label>
+  <label class="full">Upload professional credential (demo only)<input name="credential" type="file" accept="image/*,.pdf"></label>
+  <p class="hint full">Provider activation requires independent identity, professional registration and practising-status verification. Uploads in this demo stay in this browser only.</p>
+  <div class="full"><button class="primary" type="submit">Submit provider registration</button></div>
+ </form><div id="providerMessage" class="notice hidden"></div>
+ <div class="fee-note"><strong>Proposed provider fees</strong><span>One-time registration: K100</span><span>Monthly subscription: K50</span><small>Pending final approval. Payment is not collected by this prototype.</small></div>
+</section>
+<section id="admin" class="panel">
+ <div class="section-head"><div><p class="eyebrow">ADMINISTRATOR DEMO</p><h2>Review activity</h2></div><span class="step">03 / 03</span></div>
+ <div class="warning"><strong>Demo access only.</strong> This dashboard has no secure administrator login and must not be published with real client or patient information.</div>
+ <div class="stats"><div><strong id="requestCount">0</strong><small>Client requests</small></div><div><strong id="providerCount">0</strong><small>Provider registrations</small></div><div><strong id="pendingCount">0</strong><small>Payments awaiting review</small></div></div>
+ <h3>Client requests and payments</h3><div id="requestsList" class="records empty">No requests submitted yet.</div>
+ <h3>Provider registrations</h3><div id="providersList" class="records empty">No providers registered yet.</div>
+ <button id="exportBtn" class="secondary">Export demo records (JSON)</button> <button id="clearBtn" class="danger">Clear demo data</button>
+</section>
+<section class="how">
+ <h2>How the service works</h2><div class="steps"><div><b>1</b><strong>Request care</strong><p>Tell us the service and where you need it.</p></div><div><b>2</b><strong>Pay the platform</strong><p>Upload your payment proof for administrator verification.</p></div><div><b>3</b><strong>Receive care</strong><p>A verified and eligible provider is assigned.</p></div><div><b>4</b><strong>Confirm service</strong><p>After the visit, confirm receipt so the provider payout can be reviewed.</p></div></div>
+</section>
+</main>
+<footer><strong>Health Services Connect</strong><p>Not an emergency service. For urgent or life-threatening conditions, go to the nearest health facility or contact local emergency services.</p><small>Prototype demonstration • Not for real patient data or live payments</small></footer>
+<script src="app.js"></script>
+</body></html>
