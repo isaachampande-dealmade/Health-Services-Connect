@@ -112,12 +112,41 @@ async function loadProfile() {
     $("#roleDashboard").innerHTML="<h3>Provider account pending approval</h3><p>Your registration is awaiting administrator verification. You cannot receive service bookings until your professional credentials are checked and your account is activated.</p>";
   }
 }
+async function loadAdminOverview() {
+  const status=$("#adminStatus");
+  status.textContent="Refreshing administrator overview…";
+  const countRows=async (table,filters=[])=>{
+    let q=supabaseClient.from(table).select("*",{count:"exact",head:true});
+    for(const [column,value] of filters) q=q.eq(column,value);
+    const {count,error}=await q;
+    if(error) throw error;
+    return count ?? 0;
+  };
+  try {
+    const [users,providers,bookings,payments,payouts]=await Promise.all([
+      countRows("profiles"),
+      countRows("profiles",[["role","provider"],["is_active",false]]),
+      countRows("bookings"),
+      countRows("payment_submissions",[["status","pending"]]),
+      countRows("provider_payouts",[["status","pending"]])
+    ]);
+    $("#statUsers").textContent=users;
+    $("#statProviders").textContent=providers;
+    $("#statBookings").textContent=bookings;
+    $("#statPayments").textContent=payments;
+    $("#statPayouts").textContent=payouts;
+    status.textContent="Overview updated successfully.";
+  } catch(err) {
+    status.textContent="Could not load all totals: "+(err.message||"Please try again.");
+  }
+}
+$("#refreshAdminBtn").addEventListener("click",loadAdminOverview);
 function showDashboard() {
   $("#authPanel").classList.add("hidden");
   $("#appPanel").classList.remove("hidden");
   $("#appPanel").classList.add("active");
   $("#welcomeTitle").textContent="Welcome, "+(currentProfile.full_name||currentProfile.username||"user");
-  $("#roleText").textContent="Signed in as: "+currentProfile.role;
+  $("#roleText").textContent="Signed in as: "+currentProfile.role;\n  const isAdmin=currentProfile.role==="admin";\n  $("#adminDashboard").classList.toggle("hidden",!isAdmin);\n  $("#roleDashboard").classList.toggle("hidden",isAdmin);\n  if(isAdmin) loadAdminOverview();
 }
 $("#logoutBtn").addEventListener("click",async()=>{
   if(supabaseClient) await supabaseClient.auth.signOut();
