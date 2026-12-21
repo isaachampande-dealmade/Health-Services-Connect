@@ -110,6 +110,76 @@ async function loadProfile() {
   showDashboard();
 }
 
+async function loadPendingProviders() {
+  const list=$("#pendingProviders");
+  const status=$("#providerReviewStatus");
+  if(!list) return;
+  list.innerHTML="<p class='empty'>Loading provider registrations…</p>";
+  const {data:providers,error}=await supabaseClient.from("provider_profiles")
+    .select("user_id,service_category,description,credential_verified,created_at")
+    .eq("credential_verified",false).order("created_at",{ascending:true});
+  if(error) { list.textContent="Unable to load providers: "+error.message; return; }
+  if(!providers || !providers.length) {
+    list.innerHTML="<p class='empty'>There are no provider credentials awaiting review.</p>";
+    return;
+  }
+  const ids=providers.map(p=>p.user_id);
+  const [profileResult,detailsResult]=await Promise.all([
+    supabaseClient.from("profiles").select("id,full_name,phone,is_active").in("id",ids),
+    supabaseClient.from("provider_private_details").select("user_id,qualification,licence_number,affiliated_facility,credential_file_path").in("user_id",ids)
+  ]);
+  if(profileResult.error || detailsResult.error) {
+    list.textContent="Unable to load provider details: "+(profileResult.error||detailsResult.error).message;
+    return;
+  }
+  const profiles=new Map((profileResult.data||[]).map(p=>[p.id,p]));
+  const details=new Map((detailsResult.data||[]).map(p=>[p.user_id,p]));
+  list.innerHTML="";
+  for(const provider of providers) {
+    const profile=profiles.get(provider.user_id)||{};
+    const detail=details.get(provider.user_id)||{};
+    const item=document.createElement("div"); item.className="record";
+    const name=document.createElement("strong"); name.textContent=profile.full_name||"Provider account";
+    const category=document.createElement("p"); category.textContent="Service: "+(provider.service_category||"Not specified");
+    const qualification=document.createElement("p"); qualification.textContent="Qualification: "+(detail.qualification||"Not supplied");
+    const licence=document.createElement("p"); licence.textContent="Licence / registration: "+(detail.licence_number||"Not supplied");
+    const facility=document.createElement("p"); facility.textContent="Facility: "+(detail.affiliated_facility||"Not specified");
+    const phone=document.createElement("p"); phone.textContent="Phone: "+(profile.phone||"Not supplied");
+    item.append(name,category,qualification,licence,facility,phone);
+    if(detail.credential_file_path) {
+      const {data:signed,error:signedError}=await supabaseClient.storage.from("provider-credentials").createSignedUrl(detail.credential_file_path,120);
+      if(!signedError && signed?.signedUrl) {
+        const link=document.createElement("a"); link.href=signed.signedUrl; link.target="_blank"; link.rel="noopener noreferrer";
+        link.textContent="View uploaded credential (expires in 2 minutes)";
+        item.append(link);
+      } else {
+        const noFile=document.createElement("p"); noFile.className="hint"; noFile.textContent="Credential file could not be opened: "+(signedError?.message||"File unavailable.");
+        item.append(noFile);
+      }
+    } else {
+      const missing=document.createElement("p"); missing.className="hint"; missing.textContent="No credential document uploaded.";
+      item.append(missing);
+    }
+    const approve=document.createElement("button"); approve.type="button"; approve.className="primary"; approve.textContent="Approve verified credentials";
+    approve.addEventListener("click",async()=>{
+      if(!confirm("Confirm that you have checked this provider's professional credentials and wish to approve them?")) return;
+      approve.disabled=true;
+      const {error:reviewError}=await supabaseClient.rpc("admin_review_provider",{p_provider_id:provider.user_id,p_approve:true});
+      if(reviewError) {
+        status.textContent="Approval failed: "+reviewError.message;
+        approve.disabled=false;
+        return;
+      }
+      status.textContent="Credentials approved. The provider remains unavailable until payment and activation checks are completed.";
+      await loadPendingProviders();
+      await loadAdminOverview();
+    });
+    item.append(approve);
+    list.append(item);
+  }
+}
+$("#refreshProvidersBtn").addEventListener("click",loadPendingProviders);
+
 async function loadAdminList() {
   const list=$("#adminList");
   list.innerHTML="<p class='empty'>Loading administrators…</p>";
@@ -193,13 +263,13 @@ async function loadProviderRegistration() {
   const status=$("#providerRegistrationStatus");
   status.textContent="Checking your provider registration…";
   const {data,error}=await supabaseClient.from("provider_profiles")
-    .select("service_category,available,registration_fee_status,monthly_subscription_status")
+    .select("service_category,available,credential_verified,registration_fee_status,monthly_subscription_status")
     .eq("user_id",currentProfile.id).maybeSingle();
   if(error) { status.textContent="Unable to check registration: "+error.message; return; }
   if(data) {
     formPanel.classList.add("hidden");
-    status.textContent=currentProfile.is_active
-      ? "Your provider account is approved. Availability and bookings will be enabled by the administrator after all checks are complete."
+    status.textContent=data.credential_verified
+      ? "Your professional credentials have been verified. Your profile remains unavailable until the registration fee and account activation checks are completed."
       : "Your registration has been received and is awaiting administrator verification. You cannot receive bookings yet.";
   } else {
     formPanel.classList.remove("hidden");
@@ -267,7 +337,7 @@ function showDashboard() {
   const isAdmin=currentProfile.role==="admin";
   const isProvider=currentProfile.role==="provider";
   $("#gpsPanel").classList.toggle("hidden",isAdmin);
-  if(isAdmin) loadAdminList();
+  if(isAdmin) { loadAdminList(); loadPendingProviders(); }
   $("#adminDashboard").classList.toggle("hidden",!isAdmin);
   $("#roleDashboard").classList.toggle("hidden",isAdmin || isProvider);
   $("#providerRegistration").classList.toggle("hidden",!isProvider);
