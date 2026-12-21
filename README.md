@@ -1,18 +1,27 @@
-# Health Services Connect — website prototype v0.4
+# Health Services Connect
 
-## What is included
-- Responsive mobile-friendly website / installable PWA shell.
-- Client service request form and manual payment-proof submission.
-- Central receiving details: Airtel Money 0779250094 and MTN MoMo 0962616617; account holder displayed as Isaac Hampande.
-- Provider registration with provider-declared payout network and own-name mobile-money number.
-- Demo admin dashboard to review requests, mark payment proof verified/rejected, record service receipt or hold payout, and mark provider verification/subscription states.
-- Proposed provider fees: K100 one-time registration and K50 monthly subscription, pending final approval.
+## Current build
+- Mobile-friendly website / installable PWA shell.
+- Supabase Auth email-and-password sign-in.
+- Account type selection: client, healthcare provider, administrator.
+- New client/provider profile rows are created automatically after Auth signup.
+- Provider accounts start inactive and require administrator verification.
+- GPS capture for signed-in clients and providers, saved to Supabase location tables.
+- Administrator role cannot be self-selected during public signup.
 
-## Run
-Open `index.html` in a browser, or upload the folder contents to a static website host. For PWA installation and service-worker support, serve over HTTPS.
+## Supabase setup
+The frontend uses the project's Supabase URL and publishable key. The database migration `hsc_auth_profiles_and_provider_signup`:
+- Adds a unique username field to profiles.
+- Creates a profile after Auth signup.
+- Assigns only client/provider roles through public signup; admin must be authorised separately.
+- Prevents non-admin users from changing their own role.
+- Allows providers to create their own provider profile row.
 
-## Critical limitations
-This is a front-end demonstration only. Records are stored in the current browser's localStorage. The uploaded payment/credential files are not transmitted to a server or safely retained; the demo records only the file name. There is no secure admin login, shared database, real provider dispatch, payment verification, payout transfer, SMS, authentication, or encryption backend. Buttons that mark verification or payout eligibility only change local demo records. Do not use real NRCs, clinical details, ART information, payment evidence, or real patient records in this prototype. Do not advertise these numbers as a live payment channel until account ownership, business authorisation and reconciliation procedures have been confirmed.
+## Sign-in notes
+Supabase currently authenticates with email and password. The username is collected as a profile identifier during registration, but username-only login is not yet implemented. Users should sign in with the email address used during registration.
 
-## Before real launch
-Build a secure backend and role-based accounts; encrypted file storage; payment reconciliation and receipts; provider credential verification; audited client confirmation and payout workflow; complaint/refund process; privacy notice and consent; data protection impact assessment; backups and retention/deletion controls; clinical governance and emergency escalation; and review applicable Zambian data-protection, health-professional and payment regulations. Client payments must be held and paid out only through an appropriately authorised financial arrangement. A screenshot is not proof of cleared funds by itself.
+## GPS
+GPS requires HTTPS and the user's explicit browser permission. A user must be signed in before coordinates can be saved. Location is sensitive data; collect it only when needed for service delivery and explain the purpose to users.
+
+## Not yet ready for live healthcare operations
+The current build is an authentication and GPS foundation, not a complete production healthcare marketplace. Booking, provider credential upload/review, payment screenshot upload, payment reconciliation, secure admin workflows, client confirmation, provider payouts, audit logs, privacy/consent notices, and operational safeguards still need implementation and testing. Do not collect real patient information or use the platform for live clinical care or payments until those controls and applicable Zambian legal/professional requirements have been reviewed.
