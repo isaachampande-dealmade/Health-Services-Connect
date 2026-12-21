@@ -26,6 +26,19 @@
 <section id="appPanel" class="panel hidden">
  <div class="section-head"><div><p class="eyebrow">YOUR ACCOUNT</p><h2 id="welcomeTitle">Dashboard</h2><p id="roleText" class="hint"></p></div><button id="logoutBtn" class="secondary" type="button">Log out</button></div>
  <div class="subpanel"><h3>GPS location verification</h3><p>Your location is required to use the service. Allow location access when your phone asks.</p><button id="gpsBtn" class="primary" type="button">Share my current GPS location</button><p id="gpsStatus" class="hint">Location not yet recorded.</p></div>
+
+ <section id="adminDashboard" class="subpanel hidden" aria-live="polite">
+  <div class="section-head"><div><h3>Administrator overview</h3><p class="hint">Live totals from the Health Services Connect database.</p></div><button id="refreshAdminBtn" class="secondary" type="button">Refresh</button></div>
+  <div class="stats">
+   <div><strong id="statUsers">—</strong><small>Registered users</small></div>
+   <div><strong id="statProviders">—</strong><small>Providers awaiting activation</small></div>
+   <div><strong id="statBookings">—</strong><small>Bookings</small></div>
+   <div><strong id="statPayments">—</strong><small>Payments awaiting review</small></div>
+   <div><strong id="statPayouts">—</strong><small>Pending provider payouts</small></div>
+  </div>
+  <p id="adminStatus" class="hint">Loading administrator information…</p>
+  <p class="hint">Payment proofs must be checked manually. Provider payouts must only be processed after the client confirms that the service was received.</p>
+ </section>
  <div id="roleDashboard" class="subpanel"><h3>Next steps</h3><p>Your secure account is active. The service-request, provider verification, booking and payment workflows will be connected in the next development stage.</p></div>
 </section>
 </main>
