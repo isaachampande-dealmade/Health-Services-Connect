@@ -11,3 +11,6 @@ body.logged-in .how { display: none !important; }
 #clientBookings .record button{justify-self:start}
 #clientDashboard .subpanel{background:#fff}
 #clientDashboard .subpanel .subpanel{background:#f2faf7}
+
+/* Ensure hidden form labels stay hidden despite form-grid label styling. */
+.form-grid label.hidden{display:none!important}
