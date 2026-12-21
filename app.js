@@ -112,6 +112,55 @@ async function loadProfile() {
     $("#roleDashboard").innerHTML="<h3>Provider account pending approval</h3><p>Your registration is awaiting administrator verification. You cannot receive service bookings until your professional credentials are checked and your account is activated.</p>";
   }
 }
+
+async function loadAdminList() {
+  const list=$("#adminList");
+  list.innerHTML="<p class='empty'>Loading administrators…</p>";
+  const {data,error}=await supabaseClient.rpc("admin_list_admins");
+  if(error) { list.textContent="Unable to load administrators: "+error.message; return; }
+  list.innerHTML="";
+  if(!data || !data.length) { list.innerHTML="<p class='empty'>No administrator accounts found.</p>"; return; }
+  data.forEach(admin=>{
+    const item=document.createElement("div"); item.className="record";
+    const name=document.createElement("strong"); name.textContent=admin.full_name||admin.username||"Administrator";
+    const email=document.createElement("p"); email.textContent=admin.email||"";
+    item.append(name,email);
+    if(admin.user_id!==currentProfile.id) {
+      const btn=document.createElement("button"); btn.type="button"; btn.className="danger"; btn.textContent="Remove admin access";
+      btn.addEventListener("click",async()=>{
+        if(!confirm("Remove administrator access from "+(admin.email||"this account")+"? The account will become a client.")) return;
+        btn.disabled=true;
+        const {error}=await supabaseClient.rpc("admin_set_admin",{p_user_id:admin.user_id,p_make_admin:false});
+        if(error) { $("#adminManageStatus").textContent=error.message; btn.disabled=false; return; }
+        $("#adminManageStatus").textContent="Administrator access removed.";
+        await loadAdminList();
+      });
+      item.append(btn);
+    } else {
+      const note=document.createElement("p"); note.className="hint"; note.textContent="Your current account";
+      item.append(note);
+    }
+    list.append(item);
+  });
+}
+$("#addAdminForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const status=$("#adminManageStatus"); const btn=$("#addAdminBtn");
+  const email=$("#newAdminEmail").value.trim().toLowerCase();
+  btn.disabled=true; status.textContent="Checking account…";
+  try {
+    const {data,error}=await supabaseClient.from("profiles").select("id,role,is_active").eq("id", (await supabaseClient.rpc("admin_find_user_id_by_email",{p_email:email})).data).maybeSingle();
+    if(error) throw error;
+    if(!data) throw new Error("No matching account found. Ask the person to register and confirm their email first.");
+    const {error:promoteError}=await supabaseClient.rpc("admin_set_admin",{p_user_id:data.id,p_make_admin:true});
+    if(promoteError) throw promoteError;
+    status.textContent="Administrator access granted to "+email+".";
+    $("#newAdminEmail").value="";
+    await loadAdminList();
+  } catch(err) { status.textContent=err.message||"Could not add administrator."; }
+  finally { btn.disabled=false; }
+});
+
 async function loadAdminOverview() {
   const status=$("#adminStatus");
   status.textContent="Refreshing administrator overview…";
@@ -146,7 +195,13 @@ function showDashboard() {
   $("#appPanel").classList.remove("hidden");
   $("#appPanel").classList.add("active");
   $("#welcomeTitle").textContent="Welcome, "+(currentProfile.full_name||currentProfile.username||"user");
-  $("#roleText").textContent="Signed in as: "+currentProfile.role;\n  const isAdmin=currentProfile.role==="admin";\n  $("#adminDashboard").classList.toggle("hidden",!isAdmin);\n  $("#roleDashboard").classList.toggle("hidden",isAdmin);\n  if(isAdmin) loadAdminOverview();
+  $("#roleText").textContent="Signed in as: "+currentProfile.role;
+  const isAdmin=currentProfile.role==="admin";
+  $("#gpsPanel").classList.toggle("hidden",isAdmin);
+  if(isAdmin) loadAdminList();
+  $("#adminDashboard").classList.toggle("hidden",!isAdmin);
+  $("#roleDashboard").classList.toggle("hidden",isAdmin);
+  if(isAdmin) loadAdminOverview();
 }
 $("#logoutBtn").addEventListener("click",async()=>{
   if(supabaseClient) await supabaseClient.auth.signOut();
