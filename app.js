@@ -23,6 +23,7 @@ function setMode(next) {
   $("#fullName").required=mode==="signup";
   $("#phone").required=mode==="signup";
   $("#username").required=mode==="signup";
+  $("#username").required=mode==="signup";
   $("#email").required=true;
   $("#authMessage").classList.add("hidden");
 }
