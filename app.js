@@ -115,6 +115,7 @@ async function loadProfile() {
 function showDashboard() {
   $("#authPanel").classList.add("hidden");
   $("#appPanel").classList.remove("hidden");
+  $("#appPanel").classList.add("active");
   $("#welcomeTitle").textContent="Welcome, "+(currentProfile.full_name||currentProfile.username||"user");
   $("#roleText").textContent="Signed in as: "+currentProfile.role;
 }
@@ -122,7 +123,9 @@ $("#logoutBtn").addEventListener("click",async()=>{
   if(supabaseClient) await supabaseClient.auth.signOut();
   currentProfile=null;
   $("#appPanel").classList.add("hidden");
+  $("#appPanel").classList.remove("active");
   $("#authPanel").classList.remove("hidden");
+  $("#authPanel").classList.add("active");
   $("#gpsStatus").textContent="Location not yet recorded.";
 });
 function getGPS() {
@@ -159,7 +162,9 @@ $("#gpsBtn").addEventListener("click",async()=>{
     if(event==="SIGNED_OUT") {
       currentProfile=null;
       $("#appPanel").classList.add("hidden");
+      $("#appPanel").classList.remove("active");
       $("#authPanel").classList.remove("hidden");
+      $("#authPanel").classList.add("active");
     }
   });
 })();
