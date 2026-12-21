@@ -83,12 +83,12 @@ $("#authForm").addEventListener("submit",async e=>{
         setMode("login");
         return;
       }
-      await loadProfile();
+      await loadProfile(role);
       message("Account created successfully.");
     } else {
       const {error}=await supabaseClient.auth.signInWithPassword({email,password});
       if(error) throw error;
-      await loadProfile();
+      await loadProfile(role);
     }
   } catch(err) {
     message(err.message || "Unable to complete account access. Please try again.",true);
@@ -97,18 +97,147 @@ $("#authForm").addEventListener("submit",async e=>{
     button.textContent=mode==="login"?"Log in":"Create account";
   }
 });
-async function loadProfile() {
+async function loadProfile(expectedRole=null) {
   const {data:{user}}=await supabaseClient.auth.getUser();
   if(!user) throw new Error("Your login session could not be verified. Please log in again.");
   const {data,error}=await supabaseClient.from("profiles").select("id,full_name,username,role,is_active").eq("id",user.id).single();
   if(error) throw error;
-  if(data.role!==$("#accountRole").value) {
+  if(expectedRole && data.role!==expectedRole) {
     await supabaseClient.auth.signOut();
     throw new Error("This account is registered as "+data.role+". Select the correct account type and log in again.");
   }
+  $("#accountRole").value=data.role;
   currentProfile=data;
   showDashboard();
 }
+
+async function loadQualifiedProviders() {
+  const list=$("#providerDirectory");
+  const select=$("#bookingProvider");
+  const status=$("#clientDirectoryStatus");
+  list.innerHTML="<p class='empty'>Loading qualified providers…</p>";
+  select.innerHTML="<option value=''>Select a provider</option>";
+  const {data,error}=await supabaseClient.from("provider_profiles")
+    .select("user_id,service_category,description,profiles!inner(full_name,is_active)")
+    .eq("credential_verified",true)
+    .eq("registration_fee_status","verified")
+    .eq("monthly_subscription_status","paid")
+    .eq("available",true)
+    .eq("profiles.is_active",true)
+    .order("created_at",{ascending:false});
+  if(error) {
+    list.textContent="Unable to load qualified providers: "+error.message;
+    status.textContent="Please refresh or try again later.";
+    return;
+  }
+  list.innerHTML="";
+  if(!data || !data.length) {
+    list.innerHTML="<p class='empty'>There are currently no qualified and activated providers available. Please check again later.</p>";
+    status.textContent="Provider availability is updated by the platform administrator.";
+    return;
+  }
+  for(const provider of data) {
+    const name=provider.profiles?.full_name||"Qualified provider";
+    const item=document.createElement("div"); item.className="record";
+    const heading=document.createElement("strong"); heading.textContent=name;
+    const category=document.createElement("p"); category.textContent="Service: "+(provider.service_category||"Healthcare services");
+    const description=document.createElement("p"); description.textContent=provider.description||"Contact the provider through a service request for further details.";
+    const request=document.createElement("button"); request.type="button"; request.className="primary"; request.textContent="Request this provider";
+    request.addEventListener("click",()=>{
+      select.value=provider.user_id;
+      $("#clientBookingForm").scrollIntoView({behavior:"smooth",block:"center"});
+    });
+    item.append(heading,category,description,request);
+    list.append(item);
+    const option=document.createElement("option"); option.value=provider.user_id; option.textContent=name+" — "+(provider.service_category||"Healthcare");
+    select.append(option);
+  }
+  status.textContent=data.length+" qualified provider(s) currently available.";
+}
+async function loadClientBookings() {
+  const list=$("#clientBookings");
+  const status=$("#clientBookingListStatus");
+  list.innerHTML="<p class='empty'>Loading your service requests…</p>";
+  const {data,error}=await supabaseClient.from("bookings")
+    .select("id,provider_id,service_description,status,service_fee,created_at,client_confirmed_at")
+    .eq("client_id",currentProfile.id).order("created_at",{ascending:false});
+  if(error) { list.textContent="Unable to load requests: "+error.message; return; }
+  list.innerHTML="";
+  if(!data || !data.length) {
+    list.innerHTML="<p class='empty'>You have not made any service requests yet.</p>";
+    return;
+  }
+  const providerIds=[...new Set(data.map(b=>b.provider_id))];
+  const {data:providerRows}=await supabaseClient.from("profiles").select("id,full_name").in("id",providerIds);
+  const names=new Map((providerRows||[]).map(p=>[p.id,p.full_name]));
+  for(const booking of data) {
+    const item=document.createElement("div"); item.className="record";
+    const heading=document.createElement("strong"); heading.textContent="Request with "+(names.get(booking.provider_id)||"healthcare provider");
+    const details=document.createElement("p"); details.textContent=booking.service_description;
+    const state=document.createElement("p"); state.textContent="Status: "+booking.status.replaceAll("_"," ");
+    const created=document.createElement("p"); created.textContent="Submitted: "+new Date(booking.created_at).toLocaleString();
+    item.append(heading,details,state,created);
+    if(["accepted","in_progress"].includes(booking.status)) {
+      const confirm=document.createElement("button"); confirm.type="button"; confirm.className="primary"; confirm.textContent="Confirm service received";
+      confirm.addEventListener("click",async()=>{
+        if(!confirmDialog("Confirm only if the healthcare service has actually been provided. This will allow the platform to process the provider's payout.")) return;
+        confirm.disabled=true;
+        const {error:updateError}=await supabaseClient.from("bookings").update({status:"completed",client_confirmed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",booking.id).eq("client_id",currentProfile.id);
+        if(updateError) { status.textContent="Could not confirm service: "+updateError.message; confirm.disabled=false; return; }
+        status.textContent="Service receipt confirmed.";
+        await loadClientBookings();
+      });
+      item.append(confirm);
+    }
+    if(booking.status==="requested") {
+      const cancel=document.createElement("button"); cancel.type="button"; cancel.className="danger"; cancel.textContent="Cancel request";
+      cancel.addEventListener("click",async()=>{
+        if(!confirmDialog("Cancel this service request?")) return;
+        cancel.disabled=true;
+        const {error:updateError}=await supabaseClient.from("bookings").update({status:"cancelled",updated_at:new Date().toISOString()}).eq("id",booking.id).eq("client_id",currentProfile.id).eq("status","requested");
+        if(updateError) { status.textContent="Could not cancel request: "+updateError.message; cancel.disabled=false; return; }
+        await loadClientBookings();
+      });
+      item.append(cancel);
+    }
+    list.append(item);
+  }
+  status.textContent="Your requests are up to date.";
+}
+function confirmDialog(text) { return window.confirm(text); }
+$("#refreshDirectoryBtn").addEventListener("click",loadQualifiedProviders);
+$("#refreshBookingsBtn").addEventListener("click",loadClientBookings);
+$("#clientBookingForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!currentProfile || currentProfile.role!=="client") return;
+  const providerId=$("#bookingProvider").value;
+  const service=$("#bookingService").value;
+  const date=$("#bookingDate").value;
+  const time=$("#bookingTime").value;
+  const location=$("#bookingLocation").value.trim();
+  if(!providerId || !service || !date || !time || !location) {
+    $("#bookingStatus").textContent="Complete all required fields before submitting.";
+    return;
+  }
+  if(!gpsPoint) {
+    $("#bookingStatus").textContent="Please share your GPS location first using the location button above.";
+    return;
+  }
+  const button=$("#submitBookingBtn");
+  button.disabled=true; $("#bookingStatus").textContent="Submitting your request…";
+  try {
+    const description=[ "Service: "+service, "Preferred date: "+date, "Preferred time: "+time, "Visit location: "+location, "Client GPS: "+gpsPoint.latitude+", "+gpsPoint.longitude, "Additional details: "+($("#bookingDetails").value.trim()||"None") ].join("\n");
+    const {error}=await supabaseClient.from("bookings").insert({
+      client_id:currentProfile.id,provider_id:providerId,service_description:description,service_fee:0
+    });
+    if(error) throw error;
+    $("#bookingStatus").textContent="Your request has been sent. The provider's response will appear under My service requests. No payment has been taken.";
+    $("#clientBookingForm").reset();
+    await loadClientBookings();
+  } catch(err) {
+    $("#bookingStatus").textContent="Could not submit request: "+(err.message||"Please try again.");
+  } finally { button.disabled=false; }
+});
 
 async function loadPendingProviders() {
   const list=$("#pendingProviders");
@@ -337,10 +466,13 @@ function showDashboard() {
   $("#roleText").textContent="Signed in as: "+currentProfile.role;
   const isAdmin=currentProfile.role==="admin";
   const isProvider=currentProfile.role==="provider";
+  const isClient=currentProfile.role==="client";
   $("#gpsPanel").classList.toggle("hidden",isAdmin);
   if(isAdmin) { loadAdminList(); loadPendingProviders(); }
   $("#adminDashboard").classList.toggle("hidden",!isAdmin);
-  $("#roleDashboard").classList.toggle("hidden",isAdmin || isProvider);
+  $("#roleDashboard").classList.toggle("hidden",true);
+  $("#clientDashboard").classList.toggle("hidden",!isClient);
+  if(isClient) { loadQualifiedProviders(); loadClientBookings(); }
   $("#providerRegistration").classList.toggle("hidden",!isProvider);
   if(isAdmin) loadAdminOverview();
   if(isProvider) loadProviderRegistration();
@@ -375,6 +507,7 @@ $("#gpsBtn").addEventListener("click",async()=>{
     const {error}=await supabaseClient.from(table).insert({[idField]:currentProfile.id,...gpsPoint});
     if(error) throw error;
     $("#gpsStatus").textContent="GPS saved successfully. Accuracy: approximately "+Math.round(gpsPoint.accuracy_m)+" metres.";
+    if(currentProfile.role==="client") $("#bookingStatus").textContent="GPS is ready. You can now submit a service request.";
   } catch(err) { $("#gpsStatus").textContent=err.message; }
   finally { b.disabled=false; }
 });
@@ -382,7 +515,7 @@ $("#gpsBtn").addEventListener("click",async()=>{
   if (!supabaseClient) return;
   const {data:{session}}=await supabaseClient.auth.getSession();
   if(session) {
-    try { await loadProfile(); }
+    try { await loadProfile(null); }
     catch(err) { message(err.message,true); }
   }
   supabaseClient.auth.onAuthStateChange((event)=>{
