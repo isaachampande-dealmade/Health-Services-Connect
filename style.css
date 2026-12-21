@@ -3,3 +3,11 @@
 
 /* Public information sections are shown before login and hidden in signed-in dashboards. */
 body.logged-in .how { display: none !important; }
+
+/* Client service directory and booking workflow */
+#providerDirectory .record{display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+#providerDirectory .record button{margin-top:8px}
+#clientBookings .record{display:grid;gap:7px}
+#clientBookings .record button{justify-self:start}
+#clientDashboard .subpanel{background:#fff}
+#clientDashboard .subpanel .subpanel{background:#f2faf7}
