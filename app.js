@@ -5,6 +5,12 @@ let mode = "login";
 let currentProfile = null;
 let gpsPoint = null;
 
+function normalizeZambianPhone(value) {
+  let phone=String(value||"").replace(/[\\s()-]/g,"");
+  if(/^0[0-9]{9}$/.test(phone)) phone="+260"+phone.slice(1);
+  if(/^260[0-9]{9}$/.test(phone)) phone="+"+phone;
+  return /^\\+260[0-9]{9}$/.test(phone)?phone:"";
+}
 function message(text, error=false) {
   const el=$("#authMessage");
   if (!el) { alert(text); return; }
@@ -12,19 +18,30 @@ function message(text, error=false) {
   el.style.background=error?"#fff0ed":"#e8f7f0";
   el.style.color=error?"#9c3025":"#075e54";
 }
+function refreshAuthFields() {
+  const role=$("#accountRole").value, client=role==="client", signup=mode==="signup";
+  $("#nameWrap").classList.toggle("hidden",!signup);
+  $("#phoneWrap").classList.toggle("hidden",!signup);
+  $("#nrcWrap").classList.toggle("hidden",!(signup&&client));
+  $("#addressWrap").classList.toggle("hidden",!(signup&&client));
+  $("#usernameWrap").classList.toggle("hidden",!signup);
+  $("#clientLoginPhoneWrap").classList.toggle("hidden",!(client&&!signup));
+  $("#emailWrap").classList.toggle("hidden",client);
+  $("#fullName").required=signup;
+  $("#phone").required=signup;
+  $("#nrcNumber").required=signup&&client;
+  $("#residentialAddress").required=signup&&client;
+  $("#username").required=signup;
+  $("#clientLoginPhone").required=client&&!signup;
+  $("#email").required=!client;
+}
 function setMode(next) {
   mode=next;
   $("#showLogin").classList.toggle("selected",mode==="login");
   $("#showSignup").classList.toggle("selected",mode==="signup");
-  $("#nameWrap").classList.toggle("hidden",mode==="login");
-  $("#phoneWrap").classList.toggle("hidden",mode==="login");
   $("#authSubmit").textContent=mode==="login"?"Log in":"Create account";
   $("#password").autocomplete=mode==="login"?"current-password":"new-password";
-  $("#fullName").required=mode==="signup";
-  $("#phone").required=mode==="signup";
-  $("#username").required=mode==="signup";
-  $("#username").required=mode==="signup";
-  $("#email").required=true;
+  refreshAuthFields();
   $("#authMessage").classList.add("hidden");
 }
 $("#showLogin").addEventListener("click",()=>setMode("login"));
@@ -38,6 +55,7 @@ $("#showSignup").addEventListener("click",()=>{
 $("#accountRole").addEventListener("change",()=>{
   if ($("#accountRole").value==="admin" && mode==="signup") setMode("login");
   $("#showSignup").disabled=$("#accountRole").value==="admin";
+  refreshAuthFields();
   $("#authMessage").classList.add("hidden");
 });
 
@@ -57,36 +75,46 @@ $("#authForm").addEventListener("submit",async e=>{
     message("The secure sign-in service is not available yet. Refresh the page while connected to the internet.",true);
     return;
   }
-  const role=$("#accountRole").value;
-  const email=$("#email").value.trim().toLowerCase();
-  const password=$("#password").value;
+  const role=$("#accountRole").value, client=role==="client";
+  const email=$("#email").value.trim().toLowerCase(), password=$("#password").value;
   const button=$("#authSubmit");
+  const phone=normalizeZambianPhone(mode==="signup"?$("#phone").value:$("#clientLoginPhone").value);
   if (mode==="signup") {
     if (role==="admin") return message("Administrator accounts cannot be self-registered.",true);
     if ($("#fullName").value.trim().length<2) return message("Please enter your full name.",true);
-    if ($("#phone").value.trim().length<7) return message("Please enter a valid phone number.",true);
+    if (!phone) return message("Enter a valid Zambian phone number, for example 097xxxxxxx or +26097xxxxxxx.",true);
     if ($("#username").value.trim().length<3) return message("Username must contain at least 3 characters.",true);
+    if(client && $("#nrcNumber").value.trim().length<5) return message("Please enter your NRC number.",true);
+    if(client && $("#residentialAddress").value.trim().length<3) return message("Please enter your residential address.",true);
   }
-  if (!email || !$("#email").checkValidity()) return message("Please enter a valid email address.",true);
+  if(client && mode==="login" && !phone) return message("Enter the phone number you registered with.",true);
+  if(!client && (!email || !$("#email").checkValidity())) return message("Please enter a valid email address.",true);
   if (password.length<8) return message("Your password must contain at least 8 characters.",true);
   button.disabled=true;
   button.textContent=mode==="signup"?"Creating account…":"Logging in…";
   try {
     if(mode==="signup") {
-      const username=$("#username").value.trim();
-      const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{
-        role, username, full_name:$("#fullName").value.trim(), phone:$("#phone").value.trim()
-      }}});
+      const metadata={role,username:$("#username").value.trim(),full_name:$("#fullName").value.trim(),phone};
+      let data,error;
+      if(client) {
+        metadata.nrc_number=$("#nrcNumber").value.trim();
+        metadata.residential_address=$("#residentialAddress").value.trim();
+        ({data,error}=await supabaseClient.auth.signUp({phone,password,options:{data:metadata}}));
+      } else {
+        ({data,error}=await supabaseClient.auth.signUp({email,password,options:{data:metadata}}));
+      }
       if(error) throw error;
       if(!data.session) {
-        message("Your registration was submitted. Check your email for a confirmation link, then return here and log in.");
+        message(client
+          ?"Your registration was submitted. Complete SMS/phone verification if requested, then log in using your registered phone number and password."
+          :"Your registration was submitted. Check your email for a confirmation link, then return here and log in.");
         setMode("login");
         return;
       }
       await loadProfile(role);
       message("Account created successfully.");
     } else {
-      const {error}=await supabaseClient.auth.signInWithPassword({email,password});
+      const {error}=await supabaseClient.auth.signInWithPassword(client?{phone,password}:{email,password});
       if(error) throw error;
       await loadProfile(role);
     }
@@ -153,6 +181,13 @@ async function loadQualifiedProviders() {
     select.append(option);
   }
   status.textContent=data.length+" qualified provider(s) currently available.";
+}
+async function loadClientPrivateDetails() {
+  if(!currentProfile || currentProfile.role!=="client") return;
+  const {data,error}=await supabaseClient.from("client_private_details")
+    .select("residential_address").eq("client_id",currentProfile.id).maybeSingle();
+  if(error) { $("#bookingStatus").textContent="Your saved address could not be loaded. You can still enter it below."; return; }
+  if(data?.residential_address && !$("#bookingLocation").value) $("#bookingLocation").value=data.residential_address;
 }
 async function loadClientBookings() {
   const list=$("#clientBookings");
@@ -472,7 +507,7 @@ function showDashboard() {
   $("#adminDashboard").classList.toggle("hidden",!isAdmin);
   $("#roleDashboard").classList.toggle("hidden",true);
   $("#clientDashboard").classList.toggle("hidden",!isClient);
-  if(isClient) { loadQualifiedProviders(); loadClientBookings(); }
+  if(isClient) { loadQualifiedProviders(); loadClientBookings(); loadClientPrivateDetails(); }
   $("#providerRegistration").classList.toggle("hidden",!isProvider);
   if(isAdmin) loadAdminOverview();
   if(isProvider) loadProviderRegistration();
