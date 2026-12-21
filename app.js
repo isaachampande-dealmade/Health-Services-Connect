@@ -1,19 +1,116 @@
-const $=s=>document.querySelector(s);const $$=s=>document.querySelectorAll(s);
-const read=(key)=>JSON.parse(localStorage.getItem(key)||"[]");const save=(key,val)=>localStorage.setItem(key,JSON.stringify(val));
-let activeRequest=null;
-$$(".tab").forEach(btn=>btn.addEventListener("click",()=>{$$(".tab").forEach(x=>x.classList.toggle("active",x===btn));$$(".panel").forEach(x=>x.classList.toggle("active",x.id===btn.dataset.tab));if(btn.dataset.tab==="admin")renderAdmin()}));
-function formData(form){return Object.fromEntries(new FormData(form).entries())}
-$("#clientForm").addEventListener("submit",e=>{e.preventDefault();activeRequest={...formData(e.target),id:Date.now(),status:"Awaiting payment proof",paymentStatus:"Not submitted",created:new Date().toISOString()};$("#paymentPanel").classList.remove("hidden");$("#paymentPanel").scrollIntoView({behavior:"smooth",block:"start"})});
-$("#proofForm").addEventListener("submit",e=>{e.preventDefault();if(!activeRequest)return;const d=formData(e.target);const file=e.target.elements.proof.files[0];activeRequest.payment={amount:d.amount,network:d.network,reference:d.reference,paidDate:d.paidDate,fileName:file?.name||"",status:"Pending admin verification"};activeRequest.paymentStatus="Pending verification";activeRequest.status="Awaiting payment verification";const arr=read("hsc_requests");arr.push(activeRequest);save("hsc_requests",arr);$("#clientMessage").textContent="Your request and payment proof have been saved in this demo. The administrator must verify payment before an appointment is confirmed.";$("#clientMessage").classList.remove("hidden");e.target.reset();$("#clientForm").reset();activeRequest=null;renderAdmin()});
-$("#providerForm").addEventListener("submit",e=>{e.preventDefault();const d=formData(e.target);const f=e.target.elements.credential.files[0];d.credentialFile=f?.name||"";d.id=Date.now();d.verification="Pending verification";d.subscription="Not active";const arr=read("hsc_providers");arr.push(d);save("hsc_providers",arr);$("#providerMessage").textContent="Provider registration saved in this browser demo. The administrator must independently verify your credentials before activation.";$("#providerMessage").classList.remove("hidden");e.target.reset();renderAdmin()});
-function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function renderAdmin(){const req=read("hsc_requests"),pro=read("hsc_providers");$("#requestCount").textContent=req.length;$("#providerCount").textContent=pro.length;$("#pendingCount").textContent=req.filter(x=>x.paymentStatus==="Pending verification").length;
-$("#requestsList").classList.toggle("empty",!req.length);$("#requestsList").innerHTML=req.length?req.map(x=>`<article class="record"><h4>${esc(x.name)} — ${esc(x.service)}</h4><p>${esc(x.phone)} · ${esc(x.location)} · ${esc(x.date)} ${esc(x.time)}</p><p>Payment: ${esc(x.paymentStatus)} ${x.payment?`· ${esc(x.payment.network)} · K${esc(x.payment.amount)} · Ref ${esc(x.payment.reference)} · File: ${esc(x.payment.fileName)}`:""}</p><p>Status: ${esc(x.status)}</p><button class="secondary" onclick="setPayment(${x.id},'Verified')">Mark payment verified</button><button class="secondary" onclick="setPayment(${x.id},'Rejected')">Reject proof</button><button class="secondary" onclick="setService(${x.id},'Service received — payout review')">Client confirms service received</button><button class="secondary" onclick="setService(${x.id},'Disputed — hold payout')">Flag complaint / hold payout</button><p><strong>Payout status:</strong> ${esc(x.payoutStatus||"Not yet eligible")}</p></article>`).join(""):"No requests submitted yet.";
-$("#providersList").classList.toggle("empty",!pro.length);$("#providersList").innerHTML=pro.length?pro.map(x=>`<article class="record"><h4>${esc(x.name)} — ${esc(x.qualification)}</h4><p>${esc(x.phone)} · ${esc(x.service)} · ${esc(x.area)}</p><p>Licence: ${esc(x.licence)} · Facility: ${esc(x.facility)}</p><p>Payout: ${esc(x.network)} ${esc(x.payout)} (provider-declared)</p><p>Verification: ${esc(x.verification)} · Subscription: ${esc(x.subscription)}</p><button class="secondary" onclick="verifyProvider(${x.id})">Mark credentials verified</button><button class="secondary" onclick="activateSub(${x.id})">Mark subscription active</button></article>`).join(""):"No providers registered yet."}
-window.setPayment=(id,status)=>{let a=read("hsc_requests");a=a.map(x=>x.id===id?{...x,paymentStatus:status,status:status==="Verified"?"Payment verified — arrange appointment":"Payment proof rejected"}:x);save("hsc_requests",a);renderAdmin()};
-window.setService=(id,status)=>{let a=read("hsc_requests");a=a.map(x=>x.id===id?{...x,status,payoutStatus:status.startsWith("Service received")?"Eligible for payout review":status.startsWith("Disputed")?"Held pending review":x.payoutStatus}:x);save("hsc_requests",a);renderAdmin()};
-window.verifyProvider=id=>{let a=read("hsc_providers");a=a.map(x=>x.id===id?{...x,verification:"Verified by demo admin"}:x);save("hsc_providers",a);renderAdmin()};
-window.activateSub=id=>{let a=read("hsc_providers");a=a.map(x=>x.id===id?{...x,subscription:"Active (demo)"}:x);save("hsc_providers",a);renderAdmin()};
-$("#exportBtn").addEventListener("click",()=>{const blob=new Blob([JSON.stringify({requests:read("hsc_requests"),providers:read("hsc_providers")},null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="health-services-connect-demo-records.json";a.click();URL.revokeObjectURL(a.href)});
-$("#clearBtn").addEventListener("click",()=>{if(confirm("Clear all locally stored demo records on this browser?")){localStorage.removeItem("hsc_requests");localStorage.removeItem("hsc_providers");renderAdmin()}});
-renderAdmin();
+const SUPABASE_URL = "https://rcazasbjjqbcymjtijyl.supabase.co";
+const SUPABASE_KEY = "sb_publishable_Nyiho2cX9SJiJcpdJpk0Qw_mEiy-ptV";
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const $ = (s) => document.querySelector(s);
+let mode = "login";
+let currentProfile = null;
+let gpsPoint = null;
+
+function message(text, error=false) {
+  const el=$("#authMessage"); el.textContent=text; el.classList.remove("hidden");
+  el.style.background=error?"#fff0ed":"#e8f7f0"; el.style.color=error?"#9c3025":"#075e54";
+}
+function setMode(next) {
+  mode=next;
+  $("#showLogin").classList.toggle("selected",mode==="login");
+  $("#showSignup").classList.toggle("selected",mode==="signup");
+  $("#nameWrap").classList.toggle("hidden",mode==="login");
+  $("#phoneWrap").classList.toggle("hidden",mode==="login");
+  $("#emailWrap").classList.remove("hidden");
+  $("#authSubmit").textContent=mode==="login"?"Log in":"Create account";
+  $("#password").autocomplete=mode==="login"?"current-password":"new-password";
+  $("#fullName").required=mode==="signup"; $("#phone").required=mode==="signup";
+  $("#username").required=mode==="signup";
+  $("#email").required=true;
+  $("#authMessage").classList.add("hidden");
+}
+$("#showLogin").addEventListener("click",()=>setMode("login"));
+$("#showSignup").addEventListener("click",()=>setMode("signup"));
+$("#accountRole").addEventListener("change",()=>{
+  const admin=$("#accountRole").value==="admin";
+  $("#showSignup").disabled=admin;
+  if(admin && mode==="signup") setMode("login");
+});
+$("#authForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const role=$("#accountRole").value, email=$("#email").value.trim().toLowerCase(), password=$("#password").value;
+  const button=$("#authSubmit"); button.disabled=true;
+  try {
+    if(mode==="signup") {
+      if(role==="admin") throw new Error("Administrator accounts cannot be self-registered. Ask the system owner to authorise an administrator account.");
+      const username=$("#username").value.trim();
+      const {data,error}=await supabase.auth.signUp({email,password,options:{data:{
+        role, username, full_name:$("#fullName").value.trim(), phone:$("#phone").value.trim()
+      }}});
+      if(error) throw error;
+      if(!data.session) {
+        message("Account created. Check your email for the confirmation link, then return here and log in. If confirmation is not enabled, you can log in immediately.");
+        setMode("login");
+        return;
+      }
+      await loadProfile();
+      message("Account created successfully.");
+    } else {
+      const {error}=await supabase.auth.signInWithPassword({email,password});
+      if(error) throw error;
+      await loadProfile();
+    }
+  } catch(err) { message(err.message||"Unable to complete account access.",true); }
+  finally { button.disabled=false; }
+});
+async function loadProfile() {
+  const {data:{user}}=await supabase.auth.getUser();
+  if(!user) return;
+  const {data,error}=await supabase.from("profiles").select("id,full_name,username,role,is_active").eq("id",user.id).single();
+  if(error) throw error;
+  if(data.role!==$("#accountRole").value) {
+    await supabase.auth.signOut();
+    throw new Error("This account is registered as "+data.role+". Select the correct account type and log in again.");
+  }
+  if(!data.is_active && data.role==="provider") {
+    currentProfile=data; showDashboard();
+    $("#roleDashboard").innerHTML="<h3>Provider account pending approval</h3><p>Your registration is awaiting administrator verification. You cannot receive service bookings until your professional credentials are checked and your account is activated.</p>";
+  } else { currentProfile=data; showDashboard(); }
+}
+function showDashboard() {
+  $("#authPanel").classList.add("hidden"); $("#appPanel").classList.remove("hidden");
+  $("#welcomeTitle").textContent="Welcome, "+(currentProfile.full_name||currentProfile.username||"user");
+  $("#roleText").textContent="Signed in as: "+currentProfile.role;
+}
+$("#logoutBtn").addEventListener("click",async()=>{
+  await supabase.auth.signOut(); currentProfile=null; $("#appPanel").classList.add("hidden"); $("#authPanel").classList.remove("hidden"); $("#gpsStatus").textContent="Location not yet recorded.";
+});
+function getGPS() {
+  return new Promise((resolve,reject)=>{
+    if(!navigator.geolocation) return reject(new Error("GPS location is not supported by this browser."));
+    navigator.geolocation.getCurrentPosition(
+      p=>resolve({latitude:p.coords.latitude,longitude:p.coords.longitude,accuracy_m:p.coords.accuracy}),
+      e=>reject(new Error(e.code===1?"Location permission was denied. Allow location access in your phone settings.":e.message)),
+      {enableHighAccuracy:true,timeout:20000,maximumAge:0}
+    );
+  });
+}
+$("#gpsBtn").addEventListener("click",async()=>{
+  const b=$("#gpsBtn"); b.disabled=true; $("#gpsStatus").textContent="Getting your GPS location…";
+  try {
+    if(!currentProfile) throw new Error("Please log in first.");
+    gpsPoint=await getGPS();
+    const table=currentProfile.role==="provider"?"provider_locations":"client_locations";
+    const idField=currentProfile.role==="provider"?"provider_id":"client_id";
+    const {error}=await supabase.from(table).insert({[idField]:currentProfile.id,...gpsPoint});
+    if(error) throw error;
+    $("#gpsStatus").textContent="GPS saved successfully. Accuracy: approximately "+Math.round(gpsPoint.accuracy_m)+" metres.";
+  } catch(err) { $("#gpsStatus").textContent=err.message; }
+  finally { b.disabled=false; }
+});
+(async()=>{
+  const {data:{session}}=await supabase.auth.getSession();
+  if(session) {
+    try { await loadProfile(); }
+    catch(err) { message(err.message,true); }
+  }
+  supabase.auth.onAuthStateChange(async(event,session)=>{
+    if(event==="SIGNED_OUT") { currentProfile=null; $("#appPanel").classList.add("hidden"); $("#authPanel").classList.remove("hidden"); }
+  });
+})();
+setMode("login");
