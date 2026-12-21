@@ -160,7 +160,7 @@ async function loadPendingProviders() {
       const missing=document.createElement("p"); missing.className="hint"; missing.textContent="No credential document uploaded.";
       item.append(missing);
     }
-    const approve=document.createElement("button"); approve.type="button"; approve.className="primary"; approve.textContent="Approve verified credentials";
+    const approve=document.createElement("button"); approve.type="button"; approve.className="primary"; approve.textContent="Approve verified credentials"; approve.disabled=!detail.credential_file_path;
     approve.addEventListener("click",async()=>{
       if(!confirm("Confirm that you have checked this provider's professional credentials and wish to approve them?")) return;
       approve.disabled=true;
