@@ -108,9 +108,6 @@ async function loadProfile() {
   }
   currentProfile=data;
   showDashboard();
-  if(!data.is_active && data.role==="provider") {
-    $("#roleDashboard").innerHTML="<h3>Provider account pending approval</h3><p>Your registration is awaiting administrator verification. You cannot receive service bookings until your professional credentials are checked and your account is activated.</p>";
-  }
 }
 
 async function loadAdminList() {
@@ -190,6 +187,77 @@ async function loadAdminOverview() {
   }
 }
 $("#refreshAdminBtn").addEventListener("click",loadAdminOverview);
+
+async function loadProviderRegistration() {
+  const formPanel=$("#providerRegistrationForm");
+  const status=$("#providerRegistrationStatus");
+  status.textContent="Checking your provider registration…";
+  const {data,error}=await supabaseClient.from("provider_profiles")
+    .select("service_category,available,registration_fee_status,monthly_subscription_status")
+    .eq("user_id",currentProfile.id).maybeSingle();
+  if(error) { status.textContent="Unable to check registration: "+error.message; return; }
+  if(data) {
+    formPanel.classList.add("hidden");
+    status.textContent=currentProfile.is_active
+      ? "Your provider account is approved. Availability and bookings will be enabled by the administrator after all checks are complete."
+      : "Your registration has been received and is awaiting administrator verification. You cannot receive bookings yet.";
+  } else {
+    formPanel.classList.remove("hidden");
+    status.textContent="Please complete all fields and submit your professional document.";
+  }
+}
+
+$("#providerRegistrationForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!currentProfile || currentProfile.role!=="provider") return;
+  const file=$("#providerCredential").files[0];
+  const status=$("#providerRegistrationStatus");
+  const button=$("#providerSubmit");
+  if(!file) { status.textContent="Please upload your qualification or practising licence document."; return; }
+  if(file.size>5*1024*1024) { status.textContent="The document must not exceed 5 MB."; return; }
+  const allowed=["application/pdf","image/jpeg","image/png"];
+  if(!allowed.includes(file.type)) { status.textContent="Upload a PDF, JPG or PNG document only."; return; }
+  const category=$("#providerCategory").value;
+  const qualification=$("#providerQualification").value.trim();
+  const licence=$("#providerLicence").value.trim();
+  const payoutPhone=$("#providerPayoutPhone").value.trim();
+  if(!category || !qualification || !licence || !payoutPhone) {
+    status.textContent="Complete all required fields before submitting."; return;
+  }
+  button.disabled=true;
+  status.textContent="Uploading your document and submitting registration…";
+  try {
+    const safeName=file.name.toLowerCase().replace(/[^a-z0-9._-]/g,"_");
+    const path=currentProfile.id+"/"+Date.now()+"_"+safeName;
+    const {error:uploadError}=await supabaseClient.storage.from("provider-credentials").upload(path,file,{contentType:file.type,upsert:false});
+    if(uploadError) throw uploadError;
+    const {error:profileError}=await supabaseClient.from("provider_profiles").upsert({
+      user_id:currentProfile.id,
+      service_category:category,
+      description:$("#providerDescription").value.trim(),
+      available:false,
+      registration_fee_status:"pending",
+      monthly_subscription_status:"pending"
+    },{onConflict:"user_id"});
+    if(profileError) throw profileError;
+    const {error:detailsError}=await supabaseClient.from("provider_private_details").upsert({
+      user_id:currentProfile.id,
+      qualification,
+      licence_number:licence,
+      affiliated_facility:$("#providerFacility").value.trim()||null,
+      payout_network:$("#providerPayoutNetwork").value,
+      payout_phone:payoutPhone,
+      credential_file_path:path,
+      updated_at:new Date().toISOString()
+    },{onConflict:"user_id"});
+    if(detailsError) throw detailsError;
+    status.textContent="Registration submitted successfully. Your account is pending administrator verification.";
+    $("#providerRegistrationForm").classList.add("hidden");
+  } catch(err) {
+    status.textContent="Could not complete registration: "+(err.message||"Please try again.");
+  } finally { button.disabled=false; }
+});
+
 function showDashboard() {
   $("#authPanel").classList.add("hidden");
   $("#appPanel").classList.remove("hidden");
@@ -197,11 +265,14 @@ function showDashboard() {
   $("#welcomeTitle").textContent="Welcome, "+(currentProfile.full_name||currentProfile.username||"user");
   $("#roleText").textContent="Signed in as: "+currentProfile.role;
   const isAdmin=currentProfile.role==="admin";
+  const isProvider=currentProfile.role==="provider";
   $("#gpsPanel").classList.toggle("hidden",isAdmin);
   if(isAdmin) loadAdminList();
   $("#adminDashboard").classList.toggle("hidden",!isAdmin);
-  $("#roleDashboard").classList.toggle("hidden",isAdmin);
+  $("#roleDashboard").classList.toggle("hidden",isAdmin || isProvider);
+  $("#providerRegistration").classList.toggle("hidden",!isProvider);
   if(isAdmin) loadAdminOverview();
+  if(isProvider) loadProviderRegistration();
 }
 $("#logoutBtn").addEventListener("click",async()=>{
   if(supabaseClient) await supabaseClient.auth.signOut();
