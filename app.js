@@ -149,10 +149,10 @@ $("#addAdminForm").addEventListener("submit",async e=>{
   const email=$("#newAdminEmail").value.trim().toLowerCase();
   btn.disabled=true; status.textContent="Checking account…";
   try {
-    const {data,error}=await supabaseClient.from("profiles").select("id,role,is_active").eq("id", (await supabaseClient.rpc("admin_find_user_id_by_email",{p_email:email})).data).maybeSingle();
-    if(error) throw error;
-    if(!data) throw new Error("No matching account found. Ask the person to register and confirm their email first.");
-    const {error:promoteError}=await supabaseClient.rpc("admin_set_admin",{p_user_id:data.id,p_make_admin:true});
+    const {data:userId,error:lookupError}=await supabaseClient.rpc("admin_find_user_id_by_email",{p_email:email});
+    if(lookupError) throw lookupError;
+    if(!userId) throw new Error("No matching account found. Ask the person to register and confirm their email first.");
+    const {error:promoteError}=await supabaseClient.rpc("admin_set_admin",{p_user_id:userId,p_make_admin:true});
     if(promoteError) throw promoteError;
     status.textContent="Administrator access granted to "+email+".";
     $("#newAdminEmail").value="";
