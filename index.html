@@ -24,8 +24,16 @@
   <label>Password<input id="password" type="password" autocomplete="current-password" required minlength="8"></label>
   <div class="full"><button class="primary" id="authSubmit" type="submit">Log in</button></div>
  </form>
+ <div class="full"><button type="button" id="resetPasswordBtn" class="secondary hidden">Reset password</button></div>
+ <form id="passwordResetForm" class="form-grid hidden">
+  <div class="full"><h3>Choose a new password</h3><p class="hint">Enter and confirm your new administrator password.</p></div>
+  <label>New password<input id="newPassword" type="password" minlength="8" autocomplete="new-password" required></label>
+  <label>Confirm new password<input id="confirmNewPassword" type="password" minlength="8" autocomplete="new-password" required></label>
+  <div class="full"><button class="primary" id="saveNewPasswordBtn" type="submit">Save new password</button></div>
+ </form>
  <p class="hint">For account security, use a password of at least 8 characters. Administrator accounts must be created and authorised by the system owner.</p>
  <div id="authMessage" class="notice hidden" role="status"></div>
+ <div id="passwordResetPanel" class="hidden"></div>
 </section>
 <section id="appPanel" class="panel hidden">
  <div class="section-head"><div><p class="eyebrow">YOUR ACCOUNT</p><h2 id="welcomeTitle">Dashboard</h2><p id="roleText" class="hint"></p></div><button id="logoutBtn" class="secondary" type="button">Log out</button></div>
@@ -113,5 +121,5 @@
 <section class="how"><h2>How the service works</h2><div class="steps"><div><b>1</b><strong>Create an account</strong><p>Choose client or healthcare provider access.</p></div><div><b>2</b><strong>Share your location</strong><p>GPS helps coordinate the requested service.</p></div><div><b>3</b><strong>Arrange care</strong><p>Requests are handled through the platform.</p></div><div><b>4</b><strong>Confirm service</strong><p>Confirm receipt after the provider visit.</p></div></div></section>
 </main>
 <footer><strong>Health Services Connect</strong><p>Not an emergency service. For urgent or life-threatening conditions, go to the nearest health facility or contact local emergency services.</p></footer>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="app.js?v=20261221n"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="app.js?v=20261221o"></script>
 </body></html>
