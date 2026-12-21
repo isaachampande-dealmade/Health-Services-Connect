@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#075e54"><link rel="manifest" href="manifest.webmanifest">
-<title>Health Services Connect</title><link rel="stylesheet" href="style.css?v=20261221e">
+<title>Health Services Connect</title><link rel="stylesheet" href="style.css?v=20261221f">
 </head>
 <body>
 <header class="top"><div class="brand"><div class="mark">+</div><div><strong>Health Services Connect</strong><small>Healthcare at your doorstep</small></div></div><span class="tag">Zambia</span></header>
@@ -56,7 +56,31 @@
   <p id="adminStatus" class="hint">Loading administrator information…</p>
   <p class="hint">Payment proofs must be checked manually. Provider payouts must only be processed after the client confirms that the service was received.</p>
  </section>
- <div id="roleDashboard" class="subpanel"><h3>Next steps</h3><p>Your secure account is active. The service-request, provider verification, booking and payment workflows will be connected in the next development stage.</p></div>
+ <section id="clientDashboard" class="subpanel hidden">
+  <div class="section-head"><div><h3>Find a qualified healthcare provider</h3><p class="hint">Only providers whose credentials and account activation have been confirmed are shown.</p></div><button id="refreshDirectoryBtn" class="secondary" type="button">Refresh</button></div>
+  <div id="providerDirectory" class="records"><p class="empty">Loading qualified providers…</p></div>
+  <p id="clientDirectoryStatus" class="hint" role="status"></p>
+  <div class="subpanel">
+   <h3>Request a healthcare service</h3>
+   <p class="hint">Choose a provider, describe the help you need, and indicate your preferred visit date, time and location. No payment is taken when you submit a request; the service fee will be confirmed before payment.</p>
+   <form id="clientBookingForm" class="form-grid">
+    <label class="full">Qualified provider<select id="bookingProvider" required><option value="">Select a provider</option></select></label>
+    <label>Service needed<select id="bookingService" required><option value="">Choose service</option><option>Antenatal care</option><option>ART follow-up and adherence support</option><option>Postnatal care</option><option>Palliative care</option><option>Other healthcare services</option></select></label>
+    <label>Preferred visit date<input id="bookingDate" type="date" required></label>
+    <label>Preferred visit time<input id="bookingTime" type="time" required></label>
+    <label>Visit location / address<input id="bookingLocation" required placeholder="House, area, landmark or facility"></label>
+    <label class="full">Additional details<textarea id="bookingDetails" rows="3" placeholder="Briefly describe the support you need"></textarea></label>
+    <div class="full"><button class="primary" id="submitBookingBtn" type="submit">Send service request</button></div>
+   </form>
+   <p id="bookingStatus" class="hint" role="status"></p>
+  </div>
+  <div class="subpanel">
+   <div class="section-head"><div><h3>My service requests</h3><p class="hint">Track provider responses and confirm only after you have received the service.</p></div><button id="refreshBookingsBtn" class="secondary" type="button">Refresh</button></div>
+   <div id="clientBookings" class="records"><p class="empty">Loading your requests…</p></div>
+   <p id="clientBookingListStatus" class="hint" role="status"></p>
+  </div>
+ </section>
+ <div id="roleDashboard" class="subpanel hidden"><h3>Client dashboard</h3><p>Your client dashboard is ready.</p></div>
  <section id="providerRegistration" class="subpanel hidden">
   <h3>Healthcare provider registration</h3>
   <p class="hint">Complete your professional details and upload a qualification or practising licence document. Your profile will remain unavailable until an administrator verifies it.</p>
@@ -78,5 +102,5 @@
 <section class="how"><h2>How the service works</h2><div class="steps"><div><b>1</b><strong>Create an account</strong><p>Choose client or healthcare provider access.</p></div><div><b>2</b><strong>Share your location</strong><p>GPS helps coordinate the requested service.</p></div><div><b>3</b><strong>Arrange care</strong><p>Requests are handled through the platform.</p></div><div><b>4</b><strong>Confirm service</strong><p>Confirm receipt after the provider visit.</p></div></div></section>
 </main>
 <footer><strong>Health Services Connect</strong><p>Not an emergency service. For urgent or life-threatening conditions, go to the nearest health facility or contact local emergency services.</p></footer>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="app.js?v=20261221i"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="app.js?v=20261221j"></script>
 </body></html>
