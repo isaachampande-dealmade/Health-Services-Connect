@@ -6,7 +6,7 @@ let currentProfile = null;
 let gpsPoint = null;
 
 function normalizeZambianPhone(value) {
-  let phone=String(value||"").replace(/[\\s()-]/g,"");
+  let phone=String(value||"").replace(/[\s()-]/g,"");
   if(/^0[0-9]{9}$/.test(phone)) phone="+260"+phone.slice(1);
   if(/^260[0-9]{9}$/.test(phone)) phone="+"+phone;
   return /^\\+260[0-9]{9}$/.test(phone)?phone:"";
