@@ -95,7 +95,8 @@ $("#authForm").addEventListener("submit",async e=>{
   button.textContent=mode==="signup"?"Creating account…":"Logging in…";
   try {
     if(mode==="signup") {
-      const metadata={role,username:$("#username").value.trim(),full_name:$("#fullName").value.trim(),phone};
+      const metadata={role,username:$("#username").value.trim(),full_name:$("#fullName").value.trim()};
+      if(!client) metadata.phone=phone;
       let data,error;
       if(client) {
         ({data,error}=await supabaseClient.auth.signUp({phone,password,options:{data:metadata}}));
