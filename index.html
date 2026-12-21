@@ -52,6 +52,22 @@
   <p class="hint">Payment proofs must be checked manually. Provider payouts must only be processed after the client confirms that the service was received.</p>
  </section>
  <div id="roleDashboard" class="subpanel"><h3>Next steps</h3><p>Your secure account is active. The service-request, provider verification, booking and payment workflows will be connected in the next development stage.</p></div>
+ <section id="providerRegistration" class="subpanel hidden">
+  <h3>Healthcare provider registration</h3>
+  <p class="hint">Complete your professional details and upload a qualification or practising licence document. Your profile will remain unavailable until an administrator verifies it.</p>
+  <form id="providerRegistrationForm" class="form-grid">
+   <label>Service category<select id="providerCategory" required><option value="">Choose service</option><option>Antenatal care</option><option>ART follow-up and adherence support</option><option>Postnatal care</option><option>Palliative care</option><option>Other healthcare services</option></select></label>
+   <label>Professional qualification<input id="providerQualification" required placeholder="e.g. Diploma in Nursing"></label>
+   <label>Practising licence / registration number<input id="providerLicence" required></label>
+   <label>Affiliated health facility (if any)<input id="providerFacility"></label>
+   <label class="full">Brief description of services you provide<textarea id="providerDescription" rows="3" required></textarea></label>
+   <label>Mobile money network for payouts<select id="providerPayoutNetwork" required><option value="">Choose network</option><option value="MTN">MTN Mobile Money</option><option value="Airtel">Airtel Money</option><option value="Zamtel">Zamtel Kwacha</option></select></label>
+   <label>Mobile money number<input id="providerPayoutPhone" type="tel" required placeholder="e.g. 096xxxxxxx"></label>
+   <label class="full">Upload qualification or practising licence (PDF, JPG or PNG; maximum 5 MB)<input id="providerCredential" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required></label>
+   <div class="full"><button class="primary" id="providerSubmit" type="submit">Submit for verification</button></div>
+  </form>
+  <p id="providerRegistrationStatus" class="hint" role="status"></p>
+ </section>
 </section>
 <section class="how services"><h2>Healthcare services offered</h2><p class="hint">Connect with qualified healthcare providers for support in the following areas.</p><div class="steps"><div><b>+</b><strong>Antenatal care</strong><p>Pregnancy-related support and follow-up.</p></div><div><b>+</b><strong>ART follow-up and adherence support</strong><p>Support with treatment follow-up and adherence.</p></div><div><b>+</b><strong>Postnatal care</strong><p>Care and support after childbirth.</p></div><div><b>+</b><strong>Palliative care</strong><p>Support focused on comfort and quality of life.</p></div><div><b>+</b><strong>Other healthcare services</strong><p>Request other appropriate healthcare assistance.</p></div></div></section>
 <section class="how"><h2>How the service works</h2><div class="steps"><div><b>1</b><strong>Create an account</strong><p>Choose client or healthcare provider access.</p></div><div><b>2</b><strong>Share your location</strong><p>GPS helps coordinate the requested service.</p></div><div><b>3</b><strong>Arrange care</strong><p>Requests are handled through the platform.</p></div><div><b>4</b><strong>Confirm service</strong><p>Confirm receipt after the provider visit.</p></div></div></section>
