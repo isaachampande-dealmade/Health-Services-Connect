@@ -35,6 +35,8 @@ function refreshAuthFields() {
   $("#username").required=true;
   $("#clientLoginPhone").required=false;
   $("#email").required=signup&&!client;
+  const resetButton=$("#resetPasswordBtn");
+  if(resetButton) resetButton.classList.toggle("hidden",signup||role!=="admin");
 }
 function setMode(next) {
   mode=next;
@@ -45,6 +47,39 @@ function setMode(next) {
   refreshAuthFields();
   $("#authMessage").classList.add("hidden");
 }
+$("#resetPasswordBtn").addEventListener("click",async()=>{
+  const role=$("#accountRole").value;
+  const username=$("#username").value.trim();
+  if(role!=="admin") return message("Password reset is currently available here for administrator accounts.",true);
+  if(!username || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(username)) return message("Enter your administrator email address in the username field first.",true);
+  const button=$("#resetPasswordBtn"); button.disabled=true; button.textContent="Sending reset link…";
+  try {
+    const {error}=await supabaseClient.auth.resetPasswordForEmail(username,{redirectTo:window.location.origin+window.location.pathname});
+    if(error) throw error;
+    message("If this administrator email is registered, a password-reset link has been sent. Check your inbox and spam folder.");
+  } catch(err) { message(err.message||"Could not send the password-reset link. Please try again.",true); }
+  finally { button.disabled=false; button.textContent="Reset password"; }
+});
+
+$("#passwordResetForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const password=$("#newPassword").value, confirm=$("#confirmNewPassword").value;
+  if(password.length<8) return message("Your new password must contain at least 8 characters.",true);
+  if(password!==confirm) return message("The passwords do not match.",true);
+  const button=$("#saveNewPasswordBtn"); button.disabled=true; button.textContent="Saving…";
+  try {
+    const {error}=await supabaseClient.auth.updateUser({password});
+    if(error) throw error;
+    $("#passwordResetPanel").classList.add("hidden");
+    $("#authForm").classList.remove("hidden");
+    $(".auth-switch").classList.remove("hidden");
+    $(".role-pick").classList.remove("hidden");
+    message("Your password has been changed successfully. You can now log in with your new password.");
+    await supabaseClient.auth.signOut();
+  } catch(err) { message(err.message||"Could not update your password. Open the reset link again and retry.",true); }
+  finally { button.disabled=false; button.textContent="Save new password"; }
+});
+
 $("#showLogin").addEventListener("click",()=>setMode("login"));
 $("#showSignup").addEventListener("click",()=>{
   if ($("#accountRole").value==="admin") {
@@ -605,6 +640,14 @@ $("#gpsBtn").addEventListener("click",async()=>{
     catch(err) { message(err.message,true); }
   }
   supabaseClient.auth.onAuthStateChange((event)=>{
+    if(event==="PASSWORD_RECOVERY") {
+      $("#authForm").classList.add("hidden");
+      $(".auth-switch").classList.add("hidden");
+      $(".role-pick").classList.add("hidden");
+      $("#resetPasswordBtn").classList.add("hidden");
+      $("#passwordResetPanel").classList.remove("hidden");
+      $("#authMessage").classList.add("hidden");
+    }
     if(event==="SIGNED_OUT") {
       currentProfile=null;
       document.body.classList.remove("logged-in");
