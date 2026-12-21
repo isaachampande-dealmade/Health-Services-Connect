@@ -1,14 +1,16 @@
 const SUPABASE_URL = "https://rcazasbjjqbcymjtijyl.supabase.co";
 const SUPABASE_KEY = "sb_publishable_Nyiho2cX9SJiJcpdJpk0Qw_mEiy-ptV";
-const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = (s) => document.querySelector(s);
 let mode = "login";
 let currentProfile = null;
 let gpsPoint = null;
 
 function message(text, error=false) {
-  const el=$("#authMessage"); el.textContent=text; el.classList.remove("hidden");
-  el.style.background=error?"#fff0ed":"#e8f7f0"; el.style.color=error?"#9c3025":"#075e54";
+  const el=$("#authMessage");
+  if (!el) { alert(text); return; }
+  el.textContent=text; el.classList.remove("hidden");
+  el.style.background=error?"#fff0ed":"#e8f7f0";
+  el.style.color=error?"#9c3025":"#075e54";
 }
 function setMode(next) {
   mode=next;
@@ -16,69 +18,111 @@ function setMode(next) {
   $("#showSignup").classList.toggle("selected",mode==="signup");
   $("#nameWrap").classList.toggle("hidden",mode==="login");
   $("#phoneWrap").classList.toggle("hidden",mode==="login");
-  $("#emailWrap").classList.remove("hidden");
   $("#authSubmit").textContent=mode==="login"?"Log in":"Create account";
   $("#password").autocomplete=mode==="login"?"current-password":"new-password";
-  $("#fullName").required=mode==="signup"; $("#phone").required=mode==="signup";
+  $("#fullName").required=mode==="signup";
+  $("#phone").required=mode==="signup";
   $("#username").required=mode==="signup";
   $("#email").required=true;
   $("#authMessage").classList.add("hidden");
 }
 $("#showLogin").addEventListener("click",()=>setMode("login"));
-$("#showSignup").addEventListener("click",()=>setMode("signup"));
-$("#accountRole").addEventListener("change",()=>{
-  const admin=$("#accountRole").value==="admin";
-  $("#showSignup").disabled=admin;
-  if(admin && mode==="signup") setMode("login");
+$("#showSignup").addEventListener("click",()=>{
+  if ($("#accountRole").value==="admin") {
+    message("Administrator accounts are created by the system owner. Choose Client or Provider to create a public account.",true);
+    return;
+  }
+  setMode("signup");
 });
+$("#accountRole").addEventListener("change",()=>{
+  if ($("#accountRole").value==="admin" && mode==="signup") setMode("login");
+  $("#showSignup").disabled=$("#accountRole").value==="admin";
+  $("#authMessage").classList.add("hidden");
+});
+
+let supabaseClient = null;
+try {
+  if (!window.supabase || typeof window.supabase.createClient !== "function") {
+    throw new Error("The secure sign-in service did not load. Check your internet connection, refresh the page, and try again.");
+  }
+  supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+} catch (err) {
+  message(err.message || "Unable to start the secure sign-in service.", true);
+}
+
 $("#authForm").addEventListener("submit",async e=>{
   e.preventDefault();
-  const role=$("#accountRole").value, email=$("#email").value.trim().toLowerCase(), password=$("#password").value;
-  const button=$("#authSubmit"); button.disabled=true;
+  if (!supabaseClient) {
+    message("The secure sign-in service is not available yet. Refresh the page while connected to the internet.",true);
+    return;
+  }
+  const role=$("#accountRole").value;
+  const email=$("#email").value.trim().toLowerCase();
+  const password=$("#password").value;
+  const button=$("#authSubmit");
+  if (mode==="signup") {
+    if (role==="admin") return message("Administrator accounts cannot be self-registered.",true);
+    if ($("#fullName").value.trim().length<2) return message("Please enter your full name.",true);
+    if ($("#phone").value.trim().length<7) return message("Please enter a valid phone number.",true);
+    if ($("#username").value.trim().length<3) return message("Username must contain at least 3 characters.",true);
+  }
+  if (!email || !$("#email").checkValidity()) return message("Please enter a valid email address.",true);
+  if (password.length<8) return message("Your password must contain at least 8 characters.",true);
+  button.disabled=true;
+  button.textContent=mode==="signup"?"Creating account…":"Logging in…";
   try {
     if(mode==="signup") {
-      if(role==="admin") throw new Error("Administrator accounts cannot be self-registered. Ask the system owner to authorise an administrator account.");
       const username=$("#username").value.trim();
-      const {data,error}=await supabase.auth.signUp({email,password,options:{data:{
+      const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{
         role, username, full_name:$("#fullName").value.trim(), phone:$("#phone").value.trim()
       }}});
       if(error) throw error;
       if(!data.session) {
-        message("Account created. Check your email for the confirmation link, then return here and log in. If confirmation is not enabled, you can log in immediately.");
+        message("Your registration was submitted. Check your email for a confirmation link, then return here and log in.");
         setMode("login");
         return;
       }
       await loadProfile();
       message("Account created successfully.");
     } else {
-      const {error}=await supabase.auth.signInWithPassword({email,password});
+      const {error}=await supabaseClient.auth.signInWithPassword({email,password});
       if(error) throw error;
       await loadProfile();
     }
-  } catch(err) { message(err.message||"Unable to complete account access.",true); }
-  finally { button.disabled=false; }
+  } catch(err) {
+    message(err.message || "Unable to complete account access. Please try again.",true);
+  } finally {
+    button.disabled=false;
+    button.textContent=mode==="login"?"Log in":"Create account";
+  }
 });
 async function loadProfile() {
-  const {data:{user}}=await supabase.auth.getUser();
-  if(!user) return;
-  const {data,error}=await supabase.from("profiles").select("id,full_name,username,role,is_active").eq("id",user.id).single();
+  const {data:{user}}=await supabaseClient.auth.getUser();
+  if(!user) throw new Error("Your login session could not be verified. Please log in again.");
+  const {data,error}=await supabaseClient.from("profiles").select("id,full_name,username,role,is_active").eq("id",user.id).single();
   if(error) throw error;
   if(data.role!==$("#accountRole").value) {
-    await supabase.auth.signOut();
+    await supabaseClient.auth.signOut();
     throw new Error("This account is registered as "+data.role+". Select the correct account type and log in again.");
   }
+  currentProfile=data;
+  showDashboard();
   if(!data.is_active && data.role==="provider") {
-    currentProfile=data; showDashboard();
     $("#roleDashboard").innerHTML="<h3>Provider account pending approval</h3><p>Your registration is awaiting administrator verification. You cannot receive service bookings until your professional credentials are checked and your account is activated.</p>";
-  } else { currentProfile=data; showDashboard(); }
+  }
 }
 function showDashboard() {
-  $("#authPanel").classList.add("hidden"); $("#appPanel").classList.remove("hidden");
+  $("#authPanel").classList.add("hidden");
+  $("#appPanel").classList.remove("hidden");
   $("#welcomeTitle").textContent="Welcome, "+(currentProfile.full_name||currentProfile.username||"user");
   $("#roleText").textContent="Signed in as: "+currentProfile.role;
 }
 $("#logoutBtn").addEventListener("click",async()=>{
-  await supabase.auth.signOut(); currentProfile=null; $("#appPanel").classList.add("hidden"); $("#authPanel").classList.remove("hidden"); $("#gpsStatus").textContent="Location not yet recorded.";
+  if(supabaseClient) await supabaseClient.auth.signOut();
+  currentProfile=null;
+  $("#appPanel").classList.add("hidden");
+  $("#authPanel").classList.remove("hidden");
+  $("#gpsStatus").textContent="Location not yet recorded.";
 });
 function getGPS() {
   return new Promise((resolve,reject)=>{
@@ -97,20 +141,25 @@ $("#gpsBtn").addEventListener("click",async()=>{
     gpsPoint=await getGPS();
     const table=currentProfile.role==="provider"?"provider_locations":"client_locations";
     const idField=currentProfile.role==="provider"?"provider_id":"client_id";
-    const {error}=await supabase.from(table).insert({[idField]:currentProfile.id,...gpsPoint});
+    const {error}=await supabaseClient.from(table).insert({[idField]:currentProfile.id,...gpsPoint});
     if(error) throw error;
     $("#gpsStatus").textContent="GPS saved successfully. Accuracy: approximately "+Math.round(gpsPoint.accuracy_m)+" metres.";
   } catch(err) { $("#gpsStatus").textContent=err.message; }
   finally { b.disabled=false; }
 });
 (async()=>{
-  const {data:{session}}=await supabase.auth.getSession();
+  if (!supabaseClient) return;
+  const {data:{session}}=await supabaseClient.auth.getSession();
   if(session) {
     try { await loadProfile(); }
     catch(err) { message(err.message,true); }
   }
-  supabase.auth.onAuthStateChange(async(event,session)=>{
-    if(event==="SIGNED_OUT") { currentProfile=null; $("#appPanel").classList.add("hidden"); $("#authPanel").classList.remove("hidden"); }
+  supabaseClient.auth.onAuthStateChange((event)=>{
+    if(event==="SIGNED_OUT") {
+      currentProfile=null;
+      $("#appPanel").classList.add("hidden");
+      $("#authPanel").classList.remove("hidden");
+    }
   });
 })();
 setMode("login");
