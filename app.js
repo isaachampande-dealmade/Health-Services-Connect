@@ -634,11 +634,6 @@ $("#gpsBtn").addEventListener("click",async()=>{
 });
 (async()=>{
   if (!supabaseClient) return;
-  const {data:{session}}=await supabaseClient.auth.getSession();
-  if(session) {
-    try { await loadProfile(null); }
-    catch(err) { message(err.message,true); }
-  }
   supabaseClient.auth.onAuthStateChange((event)=>{
     if(event==="PASSWORD_RECOVERY") {
       $("#authForm").classList.add("hidden");
@@ -657,5 +652,10 @@ $("#gpsBtn").addEventListener("click",async()=>{
       $("#authPanel").classList.add("active");
     }
   });
+  const {data:{session}}=await supabaseClient.auth.getSession();
+  if(session) {
+    try { await loadProfile(null); }
+    catch(err) { message(err.message,true); }
+  }
 })();
 setMode("login");
