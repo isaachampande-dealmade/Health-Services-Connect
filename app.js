@@ -25,16 +25,16 @@ function refreshAuthFields() {
   $("#phoneWrap").classList.toggle("hidden",!signup);
   $("#nrcWrap").classList.toggle("hidden",!(signup&&client));
   $("#addressWrap").classList.toggle("hidden",!(signup&&client));
-  $("#usernameWrap").classList.toggle("hidden",!signup);
-  $("#clientLoginPhoneWrap").classList.toggle("hidden",!(client&&!signup));
-  $("#emailWrap").classList.toggle("hidden",client);
+  $("#usernameWrap").classList.remove("hidden");
+  $("#clientLoginPhoneWrap").classList.add("hidden");
+  $("#emailWrap").classList.toggle("hidden",!(signup&&!client));
   $("#fullName").required=signup;
   $("#phone").required=signup;
   $("#nrcNumber").required=signup&&client;
   $("#residentialAddress").required=signup&&client;
-  $("#username").required=signup;
-  $("#clientLoginPhone").required=client&&!signup;
-  $("#email").required=!client;
+  $("#username").required=true;
+  $("#clientLoginPhone").required=false;
+  $("#email").required=signup&&!client;
 }
 function setMode(next) {
   mode=next;
@@ -77,25 +77,25 @@ $("#authForm").addEventListener("submit",async e=>{
     return;
   }
   const role=$("#accountRole").value, client=role==="client";
-  const email=$("#email").value.trim().toLowerCase(), password=$("#password").value;
+  const username=$("#username").value.trim(), email=$("#email").value.trim().toLowerCase(), password=$("#password").value;
   const button=$("#authSubmit");
-  const phone=normalizeZambianPhone(mode==="signup"?$("#phone").value:$("#clientLoginPhone").value);
+  const phone=normalizeZambianPhone($("#phone").value);
   if (mode==="signup") {
     if (role==="admin") return message("Administrator accounts cannot be self-registered.",true);
     if ($("#fullName").value.trim().length<2) return message("Please enter your full name.",true);
     if (!phone) return message("Enter a valid Zambian phone number, for example 097xxxxxxx or +26097xxxxxxx.",true);
-    if ($("#username").value.trim().length<3) return message("Username must contain at least 3 characters.",true);
+    if (username.length<3) return message("Username must contain at least 3 characters.",true);
     if(client && $("#nrcNumber").value.trim().length<5) return message("Please enter your NRC number.",true);
     if(client && $("#residentialAddress").value.trim().length<3) return message("Please enter your residential address.",true);
   }
-  if(client && mode==="login" && !phone) return message("Enter the phone number you registered with.",true);
-  if(!client && (!email || !$("#email").checkValidity())) return message("Please enter a valid email address.",true);
+  if(username.length<3) return message("Enter your username.",true);
+  if(mode==="signup" && !client && (!email || !$("#email").checkValidity())) return message("Please enter a valid email address for account verification.",true);
   if (password.length<8) return message("Your password must contain at least 8 characters.",true);
   button.disabled=true;
   button.textContent=mode==="signup"?"Creating account…":"Logging in…";
   try {
     if(mode==="signup") {
-      const metadata={role,username:$("#username").value.trim(),full_name:$("#fullName").value.trim()};
+      const metadata={role,username,full_name:$("#fullName").value.trim()};
       if(!client) metadata.phone=phone;
       let data,error;
       if(client) {
@@ -106,8 +106,8 @@ $("#authForm").addEventListener("submit",async e=>{
       if(error) throw error;
       if(!data.session) {
         message(client
-          ?"Your registration was submitted. Complete SMS/phone verification if requested, then log in using your registered phone number and password."
-          :"Your registration was submitted. Check your email for a confirmation link, then return here and log in.");
+          ?"Your registration was submitted. Complete SMS/phone verification if requested, then log in using your username and password."
+          :"Your registration was submitted. Check your email for a confirmation link, then log in using your username and password.");
         setMode("login");
         return;
       }
@@ -122,8 +122,15 @@ $("#authForm").addEventListener("submit",async e=>{
       await loadProfile(role);
       message("Account created successfully.");
     } else {
-      const {error}=await supabaseClient.auth.signInWithPassword(client?{phone,password}:{email,password});
-      if(error) throw error;
+      const {data,error}=await supabaseClient.functions.invoke("username-login",{body:{username,password,role}});
+      if(error) throw new Error("Invalid username or password, or the account is not yet confirmed.");
+      if(data?.error) throw new Error(data.error);
+      if(!data?.access_token || !data?.refresh_token) throw new Error("The login service did not return a valid session. Please try again.");
+      const {error:sessionError}=await supabaseClient.auth.setSession({
+        access_token:data.access_token,
+        refresh_token:data.refresh_token
+      });
+      if(sessionError) throw sessionError;
       await loadProfile(role);
     }
   } catch(err) {
