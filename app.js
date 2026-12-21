@@ -4,6 +4,7 @@ const $ = (s) => document.querySelector(s);
 let mode = "login";
 let currentProfile = null;
 let gpsPoint = null;
+let clientDetailsComplete = false;
 
 function normalizeZambianPhone(value) {
   let phone=String(value||"").replace(/[\s()-]/g,"");
@@ -97,8 +98,6 @@ $("#authForm").addEventListener("submit",async e=>{
       const metadata={role,username:$("#username").value.trim(),full_name:$("#fullName").value.trim(),phone};
       let data,error;
       if(client) {
-        metadata.nrc_number=$("#nrcNumber").value.trim();
-        metadata.residential_address=$("#residentialAddress").value.trim();
         ({data,error}=await supabaseClient.auth.signUp({phone,password,options:{data:metadata}}));
       } else {
         ({data,error}=await supabaseClient.auth.signUp({email,password,options:{data:metadata}}));
@@ -110,6 +109,14 @@ $("#authForm").addEventListener("submit",async e=>{
           :"Your registration was submitted. Check your email for a confirmation link, then return here and log in.");
         setMode("login");
         return;
+      }
+      if(client && data.session && data.user) {
+        const {error:detailsError}=await supabaseClient.from("client_private_details").insert({
+          client_id:data.user.id,
+          nrc_number:$("#nrcNumber").value.trim(),
+          residential_address:$("#residentialAddress").value.trim()
+        });
+        if(detailsError) throw detailsError;
       }
       await loadProfile(role);
       message("Account created successfully.");
@@ -184,11 +191,42 @@ async function loadQualifiedProviders() {
 }
 async function loadClientPrivateDetails() {
   if(!currentProfile || currentProfile.role!=="client") return;
+  const panel=$("#clientPrivateProfilePanel"), status=$("#clientPrivateProfileStatus");
   const {data,error}=await supabaseClient.from("client_private_details")
-    .select("residential_address").eq("client_id",currentProfile.id).maybeSingle();
-  if(error) { $("#bookingStatus").textContent="Your saved address could not be loaded. You can still enter it below."; return; }
+    .select("nrc_number,residential_address").eq("client_id",currentProfile.id).maybeSingle();
+  if(error) {
+    panel.classList.remove("hidden");
+    status.textContent="Your private details could not be checked: "+error.message;
+    clientDetailsComplete=false;
+    return;
+  }
+  clientDetailsComplete=!!data;
+  panel.classList.toggle("hidden",clientDetailsComplete);
   if(data?.residential_address && !$("#bookingLocation").value) $("#bookingLocation").value=data.residential_address;
+  if(!data) status.textContent="Please save your NRC number and residential address once before requesting a service.";
 }
+$("#clientPrivateProfileForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!currentProfile || currentProfile.role!=="client") return;
+  const nrc=$("#clientProfileNrc").value.trim();
+  const address=$("#clientProfileAddress").value.trim();
+  const button=$("#saveClientDetailsBtn"), status=$("#clientPrivateProfileStatus");
+  if(nrc.length<5 || address.length<3) { status.textContent="Enter a valid NRC number and residential address."; return; }
+  button.disabled=true; status.textContent="Saving your private details…";
+  const {error}=await supabaseClient.from("client_private_details").insert({
+    client_id:currentProfile.id,nrc_number:nrc,residential_address:address
+  });
+  if(error) {
+    status.textContent=error.code==="23505"?"This NRC number is already registered. Please check the number or contact support.":"Could not save your details: "+error.message;
+    button.disabled=false;
+    return;
+  }
+  clientDetailsComplete=true;
+  $("#clientPrivateProfilePanel").classList.add("hidden");
+  $("#bookingLocation").value=address;
+  $("#bookingStatus").textContent="Your client details have been saved privately.";
+  button.disabled=false;
+});
 async function loadClientBookings() {
   const list=$("#clientBookings");
   const status=$("#clientBookingListStatus");
@@ -245,6 +283,11 @@ $("#refreshBookingsBtn").addEventListener("click",loadClientBookings);
 $("#clientBookingForm").addEventListener("submit",async e=>{
   e.preventDefault();
   if(!currentProfile || currentProfile.role!=="client") return;
+  if(!clientDetailsComplete) {
+    $("#bookingStatus").textContent="Please save your NRC number and residential address above before requesting a service.";
+    $("#clientPrivateProfilePanel").scrollIntoView({behavior:"smooth",block:"center"});
+    return;
+  }
   const providerId=$("#bookingProvider").value;
   const service=$("#bookingService").value;
   const date=$("#bookingDate").value;
