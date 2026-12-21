@@ -329,6 +329,7 @@ $("#providerRegistrationForm").addEventListener("submit",async e=>{
 });
 
 function showDashboard() {
+  document.body.classList.add("logged-in");
   $("#authPanel").classList.add("hidden");
   $("#appPanel").classList.remove("hidden");
   $("#appPanel").classList.add("active");
@@ -347,6 +348,7 @@ function showDashboard() {
 $("#logoutBtn").addEventListener("click",async()=>{
   if(supabaseClient) await supabaseClient.auth.signOut();
   currentProfile=null;
+  document.body.classList.remove("logged-in");
   $("#appPanel").classList.add("hidden");
   $("#appPanel").classList.remove("active");
   $("#authPanel").classList.remove("hidden");
@@ -386,6 +388,7 @@ $("#gpsBtn").addEventListener("click",async()=>{
   supabaseClient.auth.onAuthStateChange((event)=>{
     if(event==="SIGNED_OUT") {
       currentProfile=null;
+      document.body.classList.remove("logged-in");
       $("#appPanel").classList.add("hidden");
       $("#appPanel").classList.remove("active");
       $("#authPanel").classList.remove("hidden");
