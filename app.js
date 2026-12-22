@@ -509,6 +509,21 @@ async function loadAdminOverview() {
 }
 $("#refreshAdminBtn").addEventListener("click",loadAdminOverview);
 
+async function loadPendingPayments(){
+ const list=$("#pendingPayments"),status=$("#paymentReviewStatus");list.innerHTML="<p class='empty'>Loading payments…</p>";
+ const {data,error}=await supabaseClient.from("payment_submissions").select("id,payer_id,payment_type,amount,payer_phone,proof_file_path,status,created_at").eq("status","pending").order("created_at");
+ if(error){list.textContent="Unable to load payments: "+error.message;return;}list.innerHTML="";
+ if(!data?.length){list.innerHTML="<p class='empty'>No payments awaiting review.</p>";return;}
+ for(const p of data){const item=document.createElement("div");item.className="record";const title=document.createElement("strong");title.textContent=p.payment_type+" — K"+Number(p.amount).toFixed(2);const info=document.createElement("p");info.textContent="Payer: "+p.payer_id+" · "+(p.payer_phone||"No phone")+" · "+new Date(p.created_at).toLocaleString();
+ const view=document.createElement("button");view.type="button";view.className="secondary";view.textContent="View proof";view.onclick=async()=>{const {data,error}=await supabaseClient.storage.from("payment-proofs").createSignedUrl(p.proof_file_path,300);if(error){status.textContent=error.message;return;}window.open(data.signedUrl,"_blank","noopener");};
+ const approve=document.createElement("button");approve.type="button";approve.className="primary";approve.textContent="Approve";const reject=document.createElement("button");reject.type="button";reject.className="danger";reject.textContent="Reject";
+ const act=async(ok)=>{approve.disabled=reject.disabled=true;const {error}=await supabaseClient.from("payment_submissions").update({status:ok?"approved":"rejected",reviewed_by:currentProfile.id,reviewed_at:new Date().toISOString(),review_note:ok?"Payment checked and approved.":"Payment proof rejected."}).eq("id",p.id).eq("status","pending");if(error){status.textContent=error.message;approve.disabled=reject.disabled=false;return;}
+ if(ok&&(p.payment_type==="registration"||p.payment_type==="subscription")){const col=p.payment_type==="registration"?"registration_fee_status":"monthly_subscription_status";const val=p.payment_type==="registration"?"verified":"paid";const {error:e}=await supabaseClient.from("provider_profiles").update({[col]:val}).eq("user_id",p.payer_id);if(e){status.textContent="Payment approved; provider status update failed: "+e.message;return;}}
+ status.textContent=ok?"Payment approved.":"Payment rejected.";await loadPendingPayments();await loadAdminOverview();};
+ approve.onclick=()=>act(true);reject.onclick=()=>act(false);item.append(title,info,view,approve,reject);list.append(item);}
+}
+$("#refreshPaymentsBtn").addEventListener("click",loadPendingPayments);
+$("#providerPaymentForm").addEventListener("submit",async e=>{e.preventDefault();const f=$("#providerPaymentProof").files[0],type=$("#providerPaymentType").value,st=$("#providerPaymentStatus"),btn=$("#submitProviderPayment");if(!f){st.textContent="Choose a payment proof.";return;}if(f.size>5242880||!["application/pdf","image/jpeg","image/png"].includes(f.type)){st.textContent="Use PDF, JPG or PNG up to 5 MB.";return;}btn.disabled=true;st.textContent="Uploading…";try{const path=currentProfile.id+"/payment_"+Date.now()+"_"+f.name.replace(/[^a-z0-9._-]/gi,"_");const {error:u}=await supabaseClient.storage.from("payment-proofs").upload(path,f,{contentType:f.type});if(u)throw u;const {error}=await supabaseClient.from("payment_submissions").insert({payer_id:currentProfile.id,payment_type:type,amount:type==="registration"?50:20,payer_phone:$("#providerPaymentPhone").value.trim(),proof_file_path:path});if(error)throw error;st.textContent="Payment proof submitted and is awaiting administrator review.";$("#providerPaymentForm").reset();}catch(err){st.textContent="Submission failed: "+err.message;}finally{btn.disabled=false;}});
 async function loadProviderRegistration() {
   const formPanel=$("#providerRegistrationForm");
   const status=$("#providerRegistrationStatus");
@@ -590,7 +605,7 @@ function showDashboard() {
   const isProvider=currentProfile.role==="provider";
   const isClient=currentProfile.role==="client";
   $("#gpsPanel").classList.toggle("hidden",isAdmin);
-  if(isAdmin) { loadAdminList(); loadPendingProviders(); }
+  if(isAdmin) { loadAdminList(); loadPendingProviders(); loadPendingPayments(); }
   $("#adminDashboard").classList.toggle("hidden",!isAdmin);
   $("#roleDashboard").classList.toggle("hidden",true);
   $("#clientDashboard").classList.toggle("hidden",!isClient);
