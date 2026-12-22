@@ -229,7 +229,7 @@ async function loadQualifiedProviders() {
     const heading=document.createElement("strong"); heading.textContent=name;
     const category=document.createElement("p"); category.textContent="Service: "+(provider.service_category||"Healthcare services");
     const description=document.createElement("p"); description.textContent=provider.description||"Contact the provider through a service request for further details.";
-    const request=document.createElement("button"); request.type="button"; request.className="primary"; request.textContent="Request this provider";
+    const request=document.createElement("button"); request.type="button"; request.className="primary"; request.textContent="Choose provider & book via WhatsApp";
     request.addEventListener("click",()=>{
       select.value=provider.user_id;
       $("#clientBookingForm").scrollIntoView({behavior:"smooth",block:"center"});
