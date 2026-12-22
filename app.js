@@ -520,7 +520,7 @@ async function loadProviderRegistration() {
   if(data) {
     formPanel.classList.add("hidden");
     status.textContent=data.credential_verified
-      ? "Your professional credentials have been verified. Your profile remains unavailable until the registration fee and account activation checks are completed."
+      ? "Your professional credentials have been verified. Pay the one-time K50 registration fee; the K20 monthly subscription is then due each month. Your profile remains unavailable until payment is confirmed and an administrator activates your account."
       : "Your registration has been received and is awaiting administrator verification. You cannot receive bookings yet.";
   } else {
     formPanel.classList.remove("hidden");
