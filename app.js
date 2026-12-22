@@ -33,6 +33,7 @@ function refreshAuthFields() {
   $("#nrcNumber").required=signup&&client;
   $("#residentialAddress").required=signup&&client;
   $("#username").required=true;
+  $("#username").placeholder=role==="admin"?"Enter your administrator email address":"Enter your username";
   $("#clientLoginPhone").required=false;
   $("#email").required=signup&&!client;
   const resetButton=$("#resetPasswordBtn");
@@ -51,7 +52,7 @@ $("#resetPasswordBtn").addEventListener("click",async()=>{
   const role=$("#accountRole").value;
   const username=$("#username").value.trim();
   if(role!=="admin") return message("Password reset is currently available here for administrator accounts.",true);
-  if(!username || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(username)) return message("Enter your administrator email address in the username field first.",true);
+  if(!username || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(username)) return message("Enter your administrator email address in the username field first.",true);
   const button=$("#resetPasswordBtn"); button.disabled=true; button.textContent="Sending reset link…";
   try {
     const {error}=await supabaseClient.auth.resetPasswordForEmail(username,{redirectTo:window.location.origin+window.location.pathname});
