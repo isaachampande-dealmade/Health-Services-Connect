@@ -3,6 +3,7 @@ const SUPABASE_KEY = "sb_publishable_Nyiho2cX9SJiJcpdJpk0Qw_mEiy-ptV";
 const $ = (s) => document.querySelector(s);
 let mode = "login";
 let currentProfile = null;
+let pendingClientSignup = null;
 let gpsPoint = null;
 let clientDetailsComplete = false;
 const providerWhatsAppNumbers = new Map();
@@ -140,16 +141,26 @@ $("#authForm").addEventListener("submit",async e=>{
       if(!client) metadata.phone=phone;
       let data,error;
       if(client) {
-        ({data,error}=await supabaseClient.auth.signUp({phone,password,options:{data:metadata}}));
+        ({data,error}=await supabaseClient.auth.signUp({phone,password,options:{data:metadata,channel:"whatsapp"}}));
       } else {
         ({data,error}=await supabaseClient.auth.signUp({email,password,options:{data:metadata}}));
       }
       if(error) throw error;
       if(!data.session) {
-        message(client
-          ?"Your registration was submitted. Complete SMS/phone verification if requested, then log in using your username and password."
-          :"Your registration was submitted. Check your email for a confirmation link, then log in using your username and password.");
-        setMode("login");
+        if(client) {
+          pendingClientSignup={
+            phone,
+            nrc:$("#nrcNumber").value.trim(),
+            address:$("#residentialAddress").value.trim()
+          };
+          $("#authForm").classList.add("hidden");
+          $("#clientWhatsAppVerification").classList.remove("hidden");
+          $("#clientVerificationPhone").textContent=phone;
+          message("A six-digit WhatsApp verification code has been requested. Enter it below to activate your client account.");
+        } else {
+          message("Your registration was submitted. Check your email for a confirmation link, then log in using your username and password.");
+          setMode("login");
+        }
         return;
       }
       if(client && data.session && data.user) {
@@ -181,6 +192,40 @@ $("#authForm").addEventListener("submit",async e=>{
     button.textContent=mode==="login"?"Log in":"Create account";
   }
 });
+
+$("#clientWhatsAppVerificationForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!pendingClientSignup) return message("Please start client registration again to request a new verification code.",true);
+  const token=$("#clientWhatsAppCode").value.trim();
+  if(!/^\\d{6}$/.test(token)) return message("Enter the six-digit code sent to your WhatsApp number.",true);
+  const button=$("#verifyClientWhatsAppBtn");
+  button.disabled=true; button.textContent="Verifying…";
+  try {
+    const {data,error}=await supabaseClient.auth.verifyOtp({
+      phone:pendingClientSignup.phone,
+      token,
+      type:"sms"
+    });
+    if(error) throw error;
+    if(!data.session || !data.user) throw new Error("The code was accepted but no login session was returned. Please try logging in.");
+    const {error:detailsError}=await supabaseClient.from("client_private_details").insert({
+      client_id:data.user.id,
+      nrc_number:pendingClientSignup.nrc,
+      residential_address:pendingClientSignup.address
+    });
+    if(detailsError) throw detailsError;
+    pendingClientSignup=null;
+    $("#clientWhatsAppVerification").classList.add("hidden");
+    $("#clientWhatsAppVerificationForm").reset();
+    await loadProfile("client");
+    message("Your WhatsApp number is verified and your client account is active.");
+  } catch(err) {
+    message(err.message||"We could not verify that code. Check it and try again.",true);
+  } finally {
+    button.disabled=false; button.textContent="Verify WhatsApp number";
+  }
+});
+
 async function loadProfile(expectedRole=null) {
   const {data:{user}}=await supabaseClient.auth.getUser();
   if(!user) throw new Error("Your login session could not be verified. Please log in again.");
