@@ -594,20 +594,27 @@ $("#providerPaymentForm").addEventListener("submit",async e=>{
 });
 async function loadProviderRegistration() {
   const formPanel=$("#providerRegistrationForm");
+  const paymentPanel=$("#providerPaymentPanel");
   const status=$("#providerRegistrationStatus");
   status.textContent="Checking your provider registration…";
   const {data,error}=await supabaseClient.from("provider_profiles")
     .select("service_category,available,credential_verified,registration_fee_status,monthly_subscription_status")
     .eq("user_id",currentProfile.id).maybeSingle();
   if(error) { status.textContent="Unable to check registration: "+error.message; return; }
+  paymentPanel.classList.toggle("hidden",!data);
   if(data) {
     formPanel.classList.add("hidden");
-    status.textContent=data.credential_verified
-      ? "Your professional credentials have been verified. Pay the one-time K50 registration fee; the K20 monthly subscription is then due each month. Your profile remains unavailable until payment is confirmed and an administrator activates your account."
-      : "Your registration has been received and is awaiting administrator verification. You cannot receive bookings yet.";
+    const subscriptionOption=$("#providerPaymentType").querySelector('option[value="provider_subscription"]');
+    subscriptionOption.disabled=data.registration_fee_status!=="verified";
+    const registrationText=data.registration_fee_status==="verified"?"K50 registration fee: approved.":"K50 registration fee: awaiting payment approval.";
+    const subscriptionText=data.monthly_subscription_status==="paid"?"K20 monthly subscription: marked paid.":"K20 monthly subscription: payment due after registration approval.";
+    status.textContent=(data.credential_verified
+      ?"Your professional credentials have been verified. "
+      :"Your professional credentials are awaiting administrator verification. ")+registrationText+" "+subscriptionText+
+      (data.available?" Your provider profile is active.":" Your profile is not yet available to clients; an administrator must complete activation.");
   } else {
     formPanel.classList.remove("hidden");
-    status.textContent="Please complete all fields and submit your professional document.";
+    status.textContent="Please complete all fields and submit your professional document. Payment submission becomes available after registration is received.";
   }
 }
 
