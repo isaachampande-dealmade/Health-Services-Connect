@@ -75,6 +75,15 @@
   <p class="hint">Payment proofs must be checked manually. Provider payouts must only be processed after the client confirms that the service was received.</p>
  </section>
  <section id="clientDashboard" class="subpanel hidden">
+  <div class="subpanel" id="clientWhatsAppPanel">
+   <h3>💬 WhatsApp contact and updates</h3>
+   <p class="hint">Your registration phone number is used by default. You may enter a different WhatsApp number and choose whether to receive service and account updates.</p>
+   <form id="clientWhatsAppForm" class="form-grid">
+    <label>WhatsApp number<input id="clientWhatsAppPhone" type="tel" placeholder="097xxxxxxx or +26097xxxxxxx"></label>
+    <label class="inline-check"><input id="clientWhatsAppOptIn" type="checkbox"> I agree to receive booking and account notifications on WhatsApp.</label>
+    <div class="full"><button id="clientWhatsAppSave" class="secondary" type="submit">💾 Save WhatsApp preferences</button></div>
+   </form><p id="clientWhatsAppStatus" class="hint" role="status"></p>
+  </div>
   <div id="clientPrivateProfilePanel" class="subpanel hidden">
    <h3>Complete your client details</h3><p class="hint">Your NRC number and residential address are stored privately and only used for your account and service coordination. You only need to save these details once.</p>
    <form id="clientPrivateProfileForm" class="form-grid">
@@ -96,7 +105,7 @@
     <label>Preferred visit time<input id="bookingTime" type="time" required></label>
     <label>Visit location / address<input id="bookingLocation" required placeholder="House, area, landmark or facility"></label>
     <label class="full">Additional details<textarea id="bookingDetails" rows="3" placeholder="Briefly describe the support you need"></textarea></label>
-    <div class="full"><button class="primary" id="submitBookingBtn" type="submit">📨 Send service request</button></div>
+    <div class="full"><button class="primary" id="submitBookingBtn" type="submit">💬 Book &amp; continue in WhatsApp</button></div>
    </form>
    <p id="bookingStatus" class="hint" role="status"></p>
   </div>
@@ -122,10 +131,14 @@
    <label class="full">Upload qualification or practising licence (PDF, JPG or PNG; maximum 5 MB)<input id="providerCredential" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required></label>
    <div class="full"><button class="primary" id="providerSubmit" type="submit">📤 Submit for verification</button></div>
   </form>
-  <div class="subpanel" id="providerSmsPanel">
-   <h4>📲 Subscription SMS reminders</h4>
-   <label class="inline-check"><input id="providerSmsOptIn" type="checkbox"> Send me SMS reminders 7 days, 3 days and on the day my K20 subscription expires.</label>
-   <p id="providerSmsStatus" class="hint" role="status">Optional. Reminders use the phone number saved on your account. Standard SMS fees may apply.</p>
+  <div class="subpanel" id="providerWhatsAppPanel">
+   <h4>💬 WhatsApp contact and updates</h4>
+   <p class="hint">Your registration phone number is used by default. You may use another WhatsApp number and consent to booking and subscription notifications.</p>
+   <form id="providerWhatsAppForm" class="form-grid">
+    <label>WhatsApp number<input id="providerWhatsAppPhone" type="tel" placeholder="097xxxxxxx or +26097xxxxxxx"></label>
+    <label class="inline-check"><input id="providerWhatsAppOptIn" type="checkbox"> I agree to receive booking and account notifications on WhatsApp.</label>
+    <div class="full"><button id="providerWhatsAppSave" class="secondary" type="submit">💾 Save WhatsApp preferences</button></div>
+   </form><p id="providerWhatsAppStatus" class="hint" role="status"></p>
   </div>
   <div class="subpanel" id="providerPaymentPanel"><h3>💳 Provider payments</h3><p class="hint">Registration K50 once; monthly subscription K20.</p><form id="providerPaymentForm" class="form-grid"><label>Payment type<select id="providerPaymentType" required><option value="provider_registration">🧾 One-time registration fee — K50</option><option value="provider_subscription">📅 Monthly subscription — K20</option></select></label><label>Phone number used to pay<input id="providerPaymentPhone" type="tel" required></label><label class="full">Upload proof (JPG, PNG or PDF; max 5 MB)<input id="providerPaymentProof" type="file" accept=".jpg,.jpeg,.png,.pdf" required></label><div class="full"><button class="primary" id="submitProviderPayment" type="submit">Submit payment proof</button></div></form><p id="providerPaymentStatus" class="hint" role="status"></p></div>
    <p id="providerRegistrationStatus" class="hint" role="status"></p>
