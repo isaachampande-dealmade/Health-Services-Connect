@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#075e54"><link rel="manifest" href="manifest.webmanifest">
-<title>Health Services Connect</title><link rel="stylesheet" href="style.css?v=20261221g">
+<title>Health Services Connect</title><link rel="stylesheet" href="style.css?v=20261222a">
 </head>
 <body>
 <header class="top"><div class="brand"><div class="mark">+</div><div><strong>Health Services Connect</strong><small>Healthcare at your doorstep</small></div></div><span class="tag">Zambia</span></header>
@@ -11,7 +11,7 @@
 <section class="hero"><div><p class="eyebrow">CARE THAT COMES TO YOU</p><h1>Find trusted healthcare support, wherever you are.</h1><p>Request a home, workplace or agreed-location visit from a qualified healthcare provider.</p></div><div class="hero-icon">✚</div></section>
 <section id="authPanel" class="panel active auth-panel">
  <div class="section-head"><div><p class="eyebrow">SECURE ACCOUNT ACCESS</p><h2>Welcome to Health Services Connect</h2></div></div>
- <div class="role-pick"><label for="accountRole">I am signing in as</label><select id="accountRole"><option value="client">Client</option><option value="provider">Healthcare provider</option><option value="admin">Administrator</option></select></div>
+ <div class="role-pick"><label for="accountRole">I am signing in as</label><select id="accountRole"><option value="client">👤 Client</option><option value="provider">🩺 Healthcare provider</option><option value="admin">🛡️ Administrator</option></select></div>
  <div class="auth-switch"><button type="button" id="showLogin" class="secondary selected">Log in</button><button type="button" id="showSignup" class="secondary">Create account</button></div>
  <form id="authForm" class="form-grid">
   <label id="nameWrap" class="hidden">Full name<input id="fullName" autocomplete="name"></label>
@@ -22,9 +22,9 @@
   <label id="clientLoginPhoneWrap" class="hidden">Phone number<input id="clientLoginPhone" type="tel" autocomplete="tel" placeholder="+26097xxxxxxx"></label>
   <label id="emailWrap">Email address<input id="email" type="email" autocomplete="email"></label>
   <label>Password<input id="password" type="password" autocomplete="current-password" required minlength="8"></label>
-  <div class="full"><button class="primary" id="authSubmit" type="submit">Log in</button></div>
+  <div class="full"><button class="primary" id="authSubmit" type="submit">🔐 Log in</button></div>
  </form>
- <div class="full"><button type="button" id="resetPasswordBtn" class="secondary hidden">Reset password</button></div>
+ <div class="full"><button type="button" id="resetPasswordBtn" class="secondary hidden">🔑 Reset password</button></div>
 
  <p class="hint">For account security, use a password of at least 8 characters. Administrator accounts must be created and authorised by the system owner.</p>
  <div id="authMessage" class="notice hidden" role="status"></div>
@@ -37,11 +37,11 @@
  </div>
 </section>
 <section id="appPanel" class="panel hidden">
- <div class="section-head"><div><p class="eyebrow">YOUR ACCOUNT</p><h2 id="welcomeTitle">Dashboard</h2><p id="roleText" class="hint"></p></div><button id="logoutBtn" class="secondary" type="button">Log out</button></div>
- <div id="gpsPanel" class="subpanel"><h3>GPS location verification</h3><p>Your location is required to use the service. Allow location access when your phone asks.</p><button id="gpsBtn" class="primary" type="button">Share my current GPS location</button><p id="gpsStatus" class="hint">Location not yet recorded.</p></div>
+ <div class="section-head"><div><p class="eyebrow">YOUR ACCOUNT</p><h2 id="welcomeTitle">Dashboard</h2><p id="roleText" class="hint"></p></div><button id="logoutBtn" class="secondary" type="button">🚪 Log out</button></div>
+ <div id="gpsPanel" class="subpanel"><h3>📍 GPS location verification</h3><p>Your location is required to use the service. Allow location access when your phone asks.</p><button id="gpsBtn" class="primary" type="button">📍 Share my current GPS location</button><p id="gpsStatus" class="hint">Location not yet recorded.</p></div>
 
  <section id="adminDashboard" class="subpanel hidden" aria-live="polite">
-  <div class="section-head"><div><h3>Administrator overview</h3><p class="hint">Live totals from the Health Services Connect database.</p></div><button id="refreshAdminBtn" class="secondary" type="button">Refresh</button></div>
+  <div class="section-head"><div><h3>📊 Administrator overview</h3><p class="hint">Live totals from the Health Services Connect database.</p></div><button id="refreshAdminBtn" class="secondary" type="button">🔄 Refresh</button></div>
   <div class="stats">
    <div><strong id="statUsers">—</strong><small>Registered users</small></div>
    <div><strong id="statProviders">—</strong><small>Providers awaiting activation</small></div>
@@ -50,18 +50,18 @@
    <div><strong id="statPayouts">—</strong><small>Pending provider payouts</small></div>
   </div>
 
-  <div class="subpanel" id="paymentReview"><div class="section-head"><div><h3>Payment proof review</h3><p class="hint">Check uploaded receipts before approving or rejecting.</p></div><button id="refreshPaymentsBtn" class="secondary" type="button">Refresh</button></div><div id="pendingPayments" class="records"><p class="empty">Loading payments…</p></div><p id="paymentReviewStatus" class="hint" role="status"></p></div>
+  <div class="subpanel" id="paymentReview"><div class="section-head"><div><h3>💳 Payment proof review</h3><p class="hint">Check uploaded receipts before approving or rejecting.</p></div><button id="refreshPaymentsBtn" class="secondary" type="button">🔄 Refresh</button></div><div id="pendingPayments" class="records"><p class="empty">Loading payments…</p></div><p id="paymentReviewStatus" class="hint" role="status"></p></div>
   <div class="subpanel" id="providerReview">
-   <div class="section-head"><div><h3>Provider credential review</h3><p class="hint">Review uploaded qualifications and approve providers whose credentials have been verified.</p></div><button id="refreshProvidersBtn" class="secondary" type="button">Refresh</button></div>
+   <div class="section-head"><div><h3>🩺 Provider credential review</h3><p class="hint">Review uploaded qualifications and approve providers whose credentials have been verified.</p></div><button id="refreshProvidersBtn" class="secondary" type="button">🔄 Refresh</button></div>
    <div id="pendingProviders" class="records"><p class="empty">Loading provider registrations…</p></div>
    <p id="providerReviewStatus" class="hint" role="status"></p>
   </div>
   <div class="subpanel" id="adminManagement">
-   <h3>Administrator access management</h3>
+   <h3>🛡️ Administrator access management</h3>
    <p class="hint">Add an existing active account with a confirmed email as an administrator, or remove administrator access. New users must register and confirm their email first.</p>
    <form id="addAdminForm" class="form-grid">
     <label class="full">Email address of existing account<input id="newAdminEmail" type="email" required placeholder="person@example.com"></label>
-    <div class="full"><button class="primary" type="submit" id="addAdminBtn">Add administrator</button></div>
+    <div class="full"><button class="primary" type="submit" id="addAdminBtn">➕ Add administrator</button></div>
    </form>
    <p id="adminManageStatus" class="hint" role="status"></p>
    <h4>Current administrators</h4><div id="adminList" class="records"><p class="empty">Loading administrators…</p></div>
@@ -78,32 +78,32 @@
     <div class="full"><button id="saveClientDetailsBtn" class="primary" type="submit">Save my details</button></div>
    </form><p id="clientPrivateProfileStatus" class="hint" role="status"></p>
   </div>
-  <div class="section-head"><div><h3>Find a qualified healthcare provider</h3><p class="hint">Only providers whose credentials and account activation have been confirmed are shown.</p></div><button id="refreshDirectoryBtn" class="secondary" type="button">Refresh</button></div>
+  <div class="section-head"><div><h3>🔎 Find a qualified healthcare provider</h3><p class="hint">Only providers whose credentials and account activation have been confirmed are shown.</p></div><button id="refreshDirectoryBtn" class="secondary" type="button">🔄 Refresh</button></div>
   <div id="providerDirectory" class="records"><p class="empty">Loading qualified providers…</p></div>
   <p id="clientDirectoryStatus" class="hint" role="status"></p>
   <div class="subpanel">
-   <h3>Request a healthcare service</h3>
+   <h3>📝 Request a healthcare service</h3>
    <p class="hint">Choose a provider, describe the help you need, and indicate your preferred visit date, time and location. No payment is taken when you submit a request; the service fee will be confirmed before payment.</p>
    <form id="clientBookingForm" class="form-grid">
-    <label class="full">Qualified provider<select id="bookingProvider" required><option value="">Select a provider</option></select></label>
-    <label>Service needed<select id="bookingService" required><option value="">Choose service</option><option>Antenatal care</option><option>ART follow-up and adherence support</option><option>Postnatal care</option><option>Palliative care</option><option>Other healthcare services</option></select></label>
+    <label class="full">Qualified provider<select id="bookingProvider" required><option value="">🩺 Select a provider</option></select></label>
+    <label>Service needed<select id="bookingService" required><option value="">➕ Choose service</option><option>🤰 Antenatal care</option><option>💊 ART follow-up and adherence support</option><option>👶 Postnatal care</option><option>❤️ Palliative care</option><option>➕ Other healthcare services</option></select></label>
     <label>Preferred visit date<input id="bookingDate" type="date" required></label>
     <label>Preferred visit time<input id="bookingTime" type="time" required></label>
     <label>Visit location / address<input id="bookingLocation" required placeholder="House, area, landmark or facility"></label>
     <label class="full">Additional details<textarea id="bookingDetails" rows="3" placeholder="Briefly describe the support you need"></textarea></label>
-    <div class="full"><button class="primary" id="submitBookingBtn" type="submit">Send service request</button></div>
+    <div class="full"><button class="primary" id="submitBookingBtn" type="submit">📨 Send service request</button></div>
    </form>
    <p id="bookingStatus" class="hint" role="status"></p>
   </div>
   <div class="subpanel">
-   <div class="section-head"><div><h3>My service requests</h3><p class="hint">Track provider responses and confirm only after you have received the service.</p></div><button id="refreshBookingsBtn" class="secondary" type="button">Refresh</button></div>
+   <div class="section-head"><div><h3>📋 My service requests</h3><p class="hint">Track provider responses and confirm only after you have received the service.</p></div><button id="refreshBookingsBtn" class="secondary" type="button">🔄 Refresh</button></div>
    <div id="clientBookings" class="records"><p class="empty">Loading your requests…</p></div>
    <p id="clientBookingListStatus" class="hint" role="status"></p>
   </div>
  </section>
  <div id="roleDashboard" class="subpanel hidden"><h3>Client dashboard</h3><p>Your client dashboard is ready.</p></div>
  <section id="providerRegistration" class="subpanel hidden">
-  <h3>Healthcare provider registration</h3>
+  <h3>🩺 Healthcare provider registration</h3>
   <p class="hint">Complete your professional details and upload a qualification or practising licence document. Your profile will remain unavailable until an administrator verifies it.</p>
   <div class="subpanel" id="providerFees"><h4>Provider fees</h4><p><strong>One-time registration fee: K50</strong></p><p><strong>Monthly subscription: K20</strong></p><p class="hint">Your account becomes available to clients only after your professional credentials are verified, the registration payment is confirmed, and your account is activated by an administrator. Monthly subscription must remain paid to continue receiving bookings.</p></div>
   <form id="providerRegistrationForm" class="form-grid">
@@ -112,17 +112,17 @@
    <label>Practising licence / registration number<input id="providerLicence" required></label>
    <label>Affiliated health facility (if any)<input id="providerFacility"></label>
    <label class="full">Brief description of services you provide<textarea id="providerDescription" rows="3" required></textarea></label>
-   <label>Mobile money network for payouts<select id="providerPayoutNetwork" required><option value="">Choose network</option><option value="MTN">MTN Mobile Money</option><option value="Airtel">Airtel Money</option><option value="Zamtel">Zamtel Kwacha</option></select></label>
+   <label>Mobile money network for payouts<select id="providerPayoutNetwork" required><option value="">Choose network</option><option value="MTN">📱 MTN Mobile Money</option><option value="Airtel">📱 Airtel Money</option><option value="Zamtel">📱 Zamtel Kwacha</option></select></label>
    <label>Mobile money number<input id="providerPayoutPhone" type="tel" required placeholder="e.g. 096xxxxxxx"></label>
    <label class="full">Upload qualification or practising licence (PDF, JPG or PNG; maximum 5 MB)<input id="providerCredential" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required></label>
-   <div class="full"><button class="primary" id="providerSubmit" type="submit">Submit for verification</button></div>
+   <div class="full"><button class="primary" id="providerSubmit" type="submit">📤 Submit for verification</button></div>
   </form>
-  <div class="subpanel" id="providerPaymentPanel"><h3>Provider payments</h3><p class="hint">Registration K50 once; monthly subscription K20.</p><form id="providerPaymentForm" class="form-grid"><label>Payment type<select id="providerPaymentType" required><option value="provider_registration">One-time registration fee — K50</option><option value="provider_subscription">Monthly subscription — K20</option></select></label><label>Phone number used to pay<input id="providerPaymentPhone" type="tel" required></label><label class="full">Upload proof (JPG, PNG or PDF; max 5 MB)<input id="providerPaymentProof" type="file" accept=".jpg,.jpeg,.png,.pdf" required></label><div class="full"><button class="primary" id="submitProviderPayment" type="submit">Submit payment proof</button></div></form><p id="providerPaymentStatus" class="hint" role="status"></p></div>
+  <div class="subpanel" id="providerPaymentPanel"><h3>💳 Provider payments</h3><p class="hint">Registration K50 once; monthly subscription K20.</p><form id="providerPaymentForm" class="form-grid"><label>Payment type<select id="providerPaymentType" required><option value="provider_registration">🧾 One-time registration fee — K50</option><option value="provider_subscription">📅 Monthly subscription — K20</option></select></label><label>Phone number used to pay<input id="providerPaymentPhone" type="tel" required></label><label class="full">Upload proof (JPG, PNG or PDF; max 5 MB)<input id="providerPaymentProof" type="file" accept=".jpg,.jpeg,.png,.pdf" required></label><div class="full"><button class="primary" id="submitProviderPayment" type="submit">Submit payment proof</button></div></form><p id="providerPaymentStatus" class="hint" role="status"></p></div>
    <p id="providerRegistrationStatus" class="hint" role="status"></p>
  </section>
 </section>
-<section class="how services"><h2>Healthcare services offered</h2><p class="hint">Connect with qualified healthcare providers for support in the following areas.</p><div class="steps"><div><b>+</b><strong>Antenatal care</strong><p>Pregnancy-related support and follow-up.</p></div><div><b>+</b><strong>ART follow-up and adherence support</strong><p>Support with treatment follow-up and adherence.</p></div><div><b>+</b><strong>Postnatal care</strong><p>Care and support after childbirth.</p></div><div><b>+</b><strong>Palliative care</strong><p>Support focused on comfort and quality of life.</p></div><div><b>+</b><strong>Other healthcare services</strong><p>Request other appropriate healthcare assistance.</p></div></div></section>
-<section class="how"><h2>How the service works</h2><div class="steps"><div><b>1</b><strong>Create an account</strong><p>Choose client or healthcare provider access.</p></div><div><b>2</b><strong>Share your location</strong><p>GPS helps coordinate the requested service.</p></div><div><b>3</b><strong>Arrange care</strong><p>Requests are handled through the platform.</p></div><div><b>4</b><strong>Confirm service</strong><p>Confirm receipt after the provider visit.</p></div></div></section>
+<section class="how services"><h2>🏥 Healthcare services offered</h2><p class="hint">Connect with qualified healthcare providers for support in the following areas.</p><div class="steps"><div><b>+</b><strong>Antenatal care</strong><p>Pregnancy-related support and follow-up.</p></div><div><b>+</b><strong>ART follow-up and adherence support</strong><p>Support with treatment follow-up and adherence.</p></div><div><b>+</b><strong>Postnatal care</strong><p>Care and support after childbirth.</p></div><div><b>+</b><strong>Palliative care</strong><p>Support focused on comfort and quality of life.</p></div><div><b>+</b><strong>Other healthcare services</strong><p>Request other appropriate healthcare assistance.</p></div></div></section>
+<section class="how"><h2>✨ How the service works</h2><div class="steps"><div><b>1</b><strong>Create an account</strong><p>Choose client or healthcare provider access.</p></div><div><b>2</b><strong>Share your location</strong><p>GPS helps coordinate the requested service.</p></div><div><b>3</b><strong>Arrange care</strong><p>Requests are handled through the platform.</p></div><div><b>4</b><strong>Confirm service</strong><p>Confirm receipt after the provider visit.</p></div></div></section>
 </main>
 <footer><strong>Health Services Connect</strong><p>Not an emergency service. For urgent or life-threatening conditions, go to the nearest health facility or contact local emergency services.</p></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="app.js?v=20261222f"></script>
