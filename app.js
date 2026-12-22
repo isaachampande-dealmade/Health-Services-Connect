@@ -737,8 +737,16 @@ async function loadWhatsAppPreferences(role) {
   const status=$("#"+prefix+"WhatsAppStatus");
   if(!input || !checkbox || !currentProfile) return;
   input.value=currentProfile.whatsapp_phone||currentProfile.phone||"";
+  if(!currentProfile.whatsapp_phone && currentProfile.phone) {
+    const defaultNumber=normalizeZambianPhone(currentProfile.phone);
+    if(defaultNumber) {
+      input.value=defaultNumber;
+      const {error}=await supabaseClient.from("profiles").update({whatsapp_phone:defaultNumber}).eq("id",currentProfile.id);
+      if(!error) currentProfile.whatsapp_phone=defaultNumber;
+    }
+  }
   checkbox.checked=!!currentProfile.whatsapp_notifications_enabled;
-  status.textContent="Your registration phone number is used by default. You can change it here. Automatic WhatsApp notifications will start after the official WhatsApp service is connected.";
+  status.textContent="Your registration phone number is saved as your default WhatsApp number. You can change it here. Automatic WhatsApp notifications will start after the official WhatsApp service is connected.";
 }
 async function saveWhatsAppPreferences(role) {
   const prefix=role==="client"?"client":"provider";
