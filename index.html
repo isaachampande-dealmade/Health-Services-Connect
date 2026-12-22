@@ -50,6 +50,7 @@
    <div><strong id="statPayouts">—</strong><small>Pending provider payouts</small></div>
   </div>
 
+  <div class="subpanel" id="paymentReview"><div class="section-head"><div><h3>Payment proof review</h3><p class="hint">Check uploaded receipts before approving or rejecting.</p></div><button id="refreshPaymentsBtn" class="secondary" type="button">Refresh</button></div><div id="pendingPayments" class="records"><p class="empty">Loading payments…</p></div><p id="paymentReviewStatus" class="hint" role="status"></p></div>
   <div class="subpanel" id="providerReview">
    <div class="section-head"><div><h3>Provider credential review</h3><p class="hint">Review uploaded qualifications and approve providers whose credentials have been verified.</p></div><button id="refreshProvidersBtn" class="secondary" type="button">Refresh</button></div>
    <div id="pendingProviders" class="records"><p class="empty">Loading provider registrations…</p></div>
@@ -116,7 +117,8 @@
    <label class="full">Upload qualification or practising licence (PDF, JPG or PNG; maximum 5 MB)<input id="providerCredential" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required></label>
    <div class="full"><button class="primary" id="providerSubmit" type="submit">Submit for verification</button></div>
   </form>
-  <p id="providerRegistrationStatus" class="hint" role="status"></p>
+  <div class="subpanel" id="providerPaymentPanel"><h3>Provider payments</h3><p class="hint">Registration K50 once; monthly subscription K20.</p><form id="providerPaymentForm" class="form-grid"><label>Payment type<select id="providerPaymentType" required><option value="registration">Registration fee — K50</option><option value="subscription">Monthly subscription — K20</option></select></label><label>Phone number used to pay<input id="providerPaymentPhone" type="tel" required></label><label class="full">Upload proof (JPG, PNG or PDF; max 5 MB)<input id="providerPaymentProof" type="file" accept=".jpg,.jpeg,.png,.pdf" required></label><div class="full"><button class="primary" id="submitProviderPayment" type="submit">Submit payment proof</button></div></form><p id="providerPaymentStatus" class="hint" role="status"></p></div>
+   <p id="providerRegistrationStatus" class="hint" role="status"></p>
  </section>
 </section>
 <section class="how services"><h2>Healthcare services offered</h2><p class="hint">Connect with qualified healthcare providers for support in the following areas.</p><div class="steps"><div><b>+</b><strong>Antenatal care</strong><p>Pregnancy-related support and follow-up.</p></div><div><b>+</b><strong>ART follow-up and adherence support</strong><p>Support with treatment follow-up and adherence.</p></div><div><b>+</b><strong>Postnatal care</strong><p>Care and support after childbirth.</p></div><div><b>+</b><strong>Palliative care</strong><p>Support focused on comfort and quality of life.</p></div><div><b>+</b><strong>Other healthcare services</strong><p>Request other appropriate healthcare assistance.</p></div></div></section>
