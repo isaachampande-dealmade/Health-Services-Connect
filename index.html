@@ -122,6 +122,11 @@
    <label class="full">Upload qualification or practising licence (PDF, JPG or PNG; maximum 5 MB)<input id="providerCredential" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required></label>
    <div class="full"><button class="primary" id="providerSubmit" type="submit">📤 Submit for verification</button></div>
   </form>
+  <div class="subpanel" id="providerSmsPanel">
+   <h4>📲 Subscription SMS reminders</h4>
+   <label class="inline-check"><input id="providerSmsOptIn" type="checkbox"> Send me SMS reminders 7 days, 3 days and on the day my K20 subscription expires.</label>
+   <p id="providerSmsStatus" class="hint" role="status">Optional. Standard SMS charges are paid by the platform; your phone number must be correct.</p>
+  </div>
   <div class="subpanel" id="providerPaymentPanel"><h3>💳 Provider payments</h3><p class="hint">Registration K50 once; monthly subscription K20.</p><form id="providerPaymentForm" class="form-grid"><label>Payment type<select id="providerPaymentType" required><option value="provider_registration">🧾 One-time registration fee — K50</option><option value="provider_subscription">📅 Monthly subscription — K20</option></select></label><label>Phone number used to pay<input id="providerPaymentPhone" type="tel" required></label><label class="full">Upload proof (JPG, PNG or PDF; max 5 MB)<input id="providerPaymentProof" type="file" accept=".jpg,.jpeg,.png,.pdf" required></label><div class="full"><button class="primary" id="submitProviderPayment" type="submit">Submit payment proof</button></div></form><p id="providerPaymentStatus" class="hint" role="status"></p></div>
    <p id="providerRegistrationStatus" class="hint" role="status"></p>
  </section>
@@ -130,5 +135,5 @@
 <section class="how"><h2>✨ How the service works</h2><div class="steps"><div><b>1</b><strong>Create an account</strong><p>Choose client or healthcare provider access.</p></div><div><b>2</b><strong>Share your location</strong><p>GPS helps coordinate the requested service.</p></div><div><b>3</b><strong>Arrange care</strong><p>Requests are handled through the platform.</p></div><div><b>4</b><strong>Confirm service</strong><p>Confirm receipt after the provider visit.</p></div></div></section>
 </main>
 <footer><strong>Health Services Connect</strong><p>Not an emergency service. For urgent or life-threatening conditions, go to the nearest health facility or contact local emergency services.</p></footer>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="app.js?v=20261222h"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="app.js?v=20261222i"></script>
 </body></html>
