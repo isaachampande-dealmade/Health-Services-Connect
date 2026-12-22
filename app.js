@@ -627,13 +627,27 @@ $("#providerPaymentForm").addEventListener("submit",async e=>{
  }catch(err){st.textContent="Submission failed: "+(err.message||"Please try again.");}
  finally{btn.disabled=false;}
 });
+$("#providerSmsOptIn").addEventListener("change",async e=>{
+  const checkbox=e.currentTarget;
+  checkbox.disabled=true;
+  const {error}=await supabaseClient.rpc("set_provider_sms_opt_in",{p_enabled:checkbox.checked});
+  if(error) {
+    checkbox.checked=!checkbox.checked;
+    $("#providerSmsStatus").textContent="Could not update SMS preference: "+error.message;
+  } else {
+    $("#providerSmsStatus").textContent=checkbox.checked
+      ?"SMS reminders enabled. We will text you 7 days, 3 days and on the subscription expiry date."
+      :"SMS reminders disabled. You can still see renewal dates in your dashboard.";
+  }
+  checkbox.disabled=false;
+});
 async function loadProviderRegistration() {
   const formPanel=$("#providerRegistrationForm");
   const paymentPanel=$("#providerPaymentPanel");
   const status=$("#providerRegistrationStatus");
   status.textContent="Checking your provider registration…";
   const {data,error}=await supabaseClient.from("provider_profiles")
-    .select("service_category,available,credential_verified,registration_fee_status,monthly_subscription_status,subscription_started_at,subscription_last_paid_at,subscription_expires_at")
+    .select("service_category,available,credential_verified,registration_fee_status,monthly_subscription_status,subscription_started_at,subscription_last_paid_at,subscription_expires_at,sms_notifications_enabled")
     .eq("user_id",currentProfile.id).maybeSingle();
   if(error) { status.textContent="Unable to check registration: "+error.message; return; }
   paymentPanel.classList.toggle("hidden",!data);
