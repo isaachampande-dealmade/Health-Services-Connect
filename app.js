@@ -652,6 +652,10 @@ async function loadProviderRegistration() {
   if(error) { status.textContent="Unable to check registration: "+error.message; return; }
   paymentPanel.classList.toggle("hidden",!data);
   if(data) {
+    $("#providerSmsOptIn").checked=!!data.sms_notifications_enabled;
+    $("#providerSmsStatus").textContent=data.sms_notifications_enabled
+      ?"SMS reminders are enabled for this account."
+      :"SMS reminders are currently disabled. Turn them on if you want expiry reminders.";
     formPanel.classList.add("hidden");
     const subscriptionOption=$("#providerPaymentType").querySelector('option[value="provider_subscription"]');
     subscriptionOption.disabled=data.registration_fee_status!=="verified";
