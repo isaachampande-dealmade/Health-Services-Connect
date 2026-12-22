@@ -201,6 +201,7 @@ async function loadQualifiedProviders() {
     .eq("credential_verified",true)
     .eq("registration_fee_status","verified")
     .eq("monthly_subscription_status","paid")
+    .gt("subscription_expires_at",new Date().toISOString())
     .eq("available",true)
     .eq("profiles.is_active",true)
     .order("created_at",{ascending:false});
@@ -438,10 +439,11 @@ async function loadProvidersReadyForActivation() {
   if(!list) return;
   list.innerHTML="<p class='empty'>Checking provider requirements…</p>";
   const {data,error}=await supabaseClient.from("provider_profiles")
-    .select("user_id,service_category,profiles!inner(full_name)")
+    .select("user_id,service_category,subscription_expires_at,profiles!inner(full_name)")
     .eq("credential_verified",true)
     .eq("registration_fee_status","verified")
     .eq("monthly_subscription_status","paid")
+    .gt("subscription_expires_at",new Date().toISOString())
     .eq("available",false)
     .eq("profiles.role","provider");
   if(error) { list.textContent="Unable to check providers: "+error.message; return; }
@@ -578,18 +580,10 @@ async function loadPendingPayments(){
   const act=async(ok)=>{
    approve.disabled=reject.disabled=true;
    try{
-    if(ok && p.payment_type==="provider_registration"){
-     const {error:e}=await supabaseClient.from("provider_profiles").update({registration_fee_status:"verified"}).eq("user_id",p.payer_id);
-     if(e)throw e;
-    } else if(ok && p.payment_type==="provider_subscription"){
-     const {error:e}=await supabaseClient.from("provider_profiles").update({monthly_subscription_status:"paid"}).eq("user_id",p.payer_id);
-     if(e)throw e;
-    }
-    const {error:e}=await supabaseClient.from("payment_submissions").update({
-     status:ok?"verified":"rejected",reviewed_by:currentProfile.id,
-     reviewed_at:new Date().toISOString(),
-     review_note:ok?"Payment checked and approved.":"Payment proof rejected."
-    }).eq("id",p.id).eq("status","pending");
+    const {error:e}=await supabaseClient.rpc("admin_review_payment",{
+     p_payment_id:p.id,p_approve:ok,
+     p_note:ok?"Payment checked and approved.":"Payment proof rejected."
+    });
     if(e)throw e;
     status.textContent=ok?"Payment approved and provider payment status updated.":"Payment rejected.";
     await loadPendingPayments();await loadAdminOverview();
@@ -639,7 +633,7 @@ async function loadProviderRegistration() {
   const status=$("#providerRegistrationStatus");
   status.textContent="Checking your provider registration…";
   const {data,error}=await supabaseClient.from("provider_profiles")
-    .select("service_category,available,credential_verified,registration_fee_status,monthly_subscription_status")
+    .select("service_category,available,credential_verified,registration_fee_status,monthly_subscription_status,subscription_started_at,subscription_last_paid_at,subscription_expires_at")
     .eq("user_id",currentProfile.id).maybeSingle();
   if(error) { status.textContent="Unable to check registration: "+error.message; return; }
   paymentPanel.classList.toggle("hidden",!data);
@@ -648,7 +642,11 @@ async function loadProviderRegistration() {
     const subscriptionOption=$("#providerPaymentType").querySelector('option[value="provider_subscription"]');
     subscriptionOption.disabled=data.registration_fee_status!=="verified";
     const registrationText=data.registration_fee_status==="verified"?"K50 registration fee: approved.":"K50 registration fee: awaiting payment approval.";
-    const subscriptionText=data.monthly_subscription_status==="paid"?"K20 monthly subscription: marked paid.":"K20 monthly subscription: payment due after registration approval.";
+    const expiry=data.subscription_expires_at?new Date(data.subscription_expires_at):null;
+    const daysLeft=expiry?Math.ceil((expiry.getTime()-Date.now())/86400000):null;
+    let subscriptionText=data.monthly_subscription_status==="paid"?"K20 monthly subscription: active.":data.monthly_subscription_status==="expired"?"K20 monthly subscription: EXPIRED — renew now.":"K20 monthly subscription: payment due after registration approval.";
+    if(expiry && daysLeft>=0) subscriptionText+=" Expires "+expiry.toLocaleDateString()+" ("+daysLeft+" day"+(daysLeft===1?"":"s")+" remaining).";
+    if(expiry && daysLeft>=0 && daysLeft<=7) subscriptionText+=" Renewal is due soon.";
     status.textContent=(data.credential_verified
       ?"Your professional credentials have been verified. "
       :"Your professional credentials are awaiting administrator verification. ")+registrationText+" "+subscriptionText+
