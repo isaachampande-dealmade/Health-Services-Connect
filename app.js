@@ -55,7 +55,7 @@ $("#resetPasswordBtn").addEventListener("click",async()=>{
   if(!username || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(username)) return message("Enter your administrator email address in the username field first.",true);
   const button=$("#resetPasswordBtn"); button.disabled=true; button.textContent="Sending reset link…";
   try {
-    const {error}=await supabaseClient.auth.resetPasswordForEmail(username,{redirectTo:window.location.origin+window.location.pathname});
+    const {error}=await supabaseClient.auth.resetPasswordForEmail(username,{redirectTo:"https://isaachampande-dealmade.github.io/Health-Services-Connect/"});
     if(error) throw error;
     message("If this administrator email is registered, a password-reset link has been sent. Check your inbox and spam folder.");
   } catch(err) { message(err.message||"Could not send the password-reset link. Please try again.",true); }
