@@ -431,6 +431,47 @@ async function loadPendingProviders() {
 }
 $("#refreshProvidersBtn").addEventListener("click",loadPendingProviders);
 
+
+async function loadProvidersReadyForActivation() {
+  const list=$("#providersReadyForActivation");
+  const status=$("#providerActivationStatus");
+  if(!list) return;
+  list.innerHTML="<p class='empty'>Checking provider requirements…</p>";
+  const {data,error}=await supabaseClient.from("provider_profiles")
+    .select("user_id,service_category,profiles!inner(full_name)")
+    .eq("credential_verified",true)
+    .eq("registration_fee_status","verified")
+    .eq("monthly_subscription_status","paid")
+    .eq("available",false)
+    .eq("profiles.role","provider");
+  if(error) { list.textContent="Unable to check providers: "+error.message; return; }
+  list.innerHTML="";
+  if(!data?.length) {
+    list.innerHTML="<p class='empty'>No providers are currently waiting for activation. Providers appear here only after credentials and both payments are verified.</p>";
+    return;
+  }
+  for(const provider of data) {
+    const item=document.createElement("div"); item.className="record";
+    const name=document.createElement("strong"); name.textContent=provider.profiles?.full_name||"Healthcare provider";
+    const detail=document.createElement("p"); detail.textContent="Service: "+(provider.service_category||"Not specified")+" · K50 registration and K20 monthly subscription verified.";
+    const activate=document.createElement("button"); activate.type="button"; activate.className="primary"; activate.textContent="Activate provider";
+    activate.addEventListener("click",async()=>{
+      if(!confirm("Activate this provider? They will become visible to clients.")) return;
+      activate.disabled=true; status.textContent="Activating provider…";
+      const {error:activationError}=await supabaseClient.rpc("admin_activate_provider",{p_provider_id:provider.user_id});
+      if(activationError) {
+        status.textContent="Activation failed: "+activationError.message;
+        activate.disabled=false; return;
+      }
+      status.textContent="Provider activated and can now appear in the client directory.";
+      await loadProvidersReadyForActivation();
+      await loadAdminOverview();
+    });
+    item.append(name,detail,activate); list.append(item);
+  }
+}
+$("#refreshProviderActivationBtn").addEventListener("click",loadProvidersReadyForActivation);
+
 async function loadAdminList() {
   const list=$("#adminList");
   list.innerHTML="<p class='empty'>Loading administrators…</p>";
@@ -680,7 +721,7 @@ function showDashboard() {
   const isProvider=currentProfile.role==="provider";
   const isClient=currentProfile.role==="client";
   $("#gpsPanel").classList.toggle("hidden",isAdmin);
-  if(isAdmin) { loadAdminList(); loadPendingProviders(); loadPendingPayments(); }
+  if(isAdmin) { loadAdminList(); loadPendingProviders(); loadPendingPayments(); loadProvidersReadyForActivation(); }
   $("#adminDashboard").classList.toggle("hidden",!isAdmin);
   $("#roleDashboard").classList.toggle("hidden",true);
   $("#clientDashboard").classList.toggle("hidden",!isClient);
