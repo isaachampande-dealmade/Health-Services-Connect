@@ -5,12 +5,17 @@ let mode = "login";
 let currentProfile = null;
 let gpsPoint = null;
 let clientDetailsComplete = false;
+const providerWhatsAppNumbers = new Map();
 
 function normalizeZambianPhone(value) {
   let phone=String(value||"").replace(/[\s()-]/g,"");
   if(/^0[0-9]{9}$/.test(phone)) phone="+260"+phone.slice(1);
   if(/^260[0-9]{9}$/.test(phone)) phone="+"+phone;
   return /^\+260[0-9]{9}$/.test(phone)?phone:"";
+}
+function normalizeWhatsAppDigits(value) {
+  const normalized=normalizeZambianPhone(value);
+  return normalized ? normalized.replace(/\D/g,"") : "";
 }
 function message(text, error=false) {
   const el=$("#authMessage");
@@ -179,7 +184,7 @@ $("#authForm").addEventListener("submit",async e=>{
 async function loadProfile(expectedRole=null) {
   const {data:{user}}=await supabaseClient.auth.getUser();
   if(!user) throw new Error("Your login session could not be verified. Please log in again.");
-  const {data,error}=await supabaseClient.from("profiles").select("id,full_name,username,role,is_active").eq("id",user.id).single();
+  const {data,error}=await supabaseClient.from("profiles").select("id,full_name,username,role,is_active,phone,whatsapp_phone,whatsapp_notifications_enabled").eq("id",user.id).single();
   if(error) throw error;
   if(expectedRole && data.role!==expectedRole) {
     await supabaseClient.auth.signOut();
@@ -197,7 +202,7 @@ async function loadQualifiedProviders() {
   list.innerHTML="<p class='empty'>Loading qualified providers…</p>";
   select.innerHTML="<option value=''>Select a provider</option>";
   const {data,error}=await supabaseClient.from("provider_profiles")
-    .select("user_id,service_category,description,profiles!inner(full_name,is_active)")
+    .select("user_id,service_category,description,profiles!inner(full_name,is_active,phone,whatsapp_phone)")
     .eq("credential_verified",true)
     .eq("registration_fee_status","verified")
     .eq("monthly_subscription_status","paid")
@@ -216,8 +221,10 @@ async function loadQualifiedProviders() {
     status.textContent="Provider availability is updated by the platform administrator.";
     return;
   }
+  providerWhatsAppNumbers.clear();
   for(const provider of data) {
     const name=provider.profiles?.full_name||"Qualified provider";
+    providerWhatsAppNumbers.set(provider.user_id,normalizeWhatsAppDigits(provider.profiles?.whatsapp_phone||provider.profiles?.phone));
     const item=document.createElement("div"); item.className="record";
     const heading=document.createElement("strong"); heading.textContent=name;
     const category=document.createElement("p"); category.textContent="Service: "+(provider.service_category||"Healthcare services");
@@ -346,18 +353,33 @@ $("#clientBookingForm").addEventListener("submit",async e=>{
     $("#bookingStatus").textContent="Please share your GPS location first using the location button above.";
     return;
   }
+  const providerWhatsApp=providerWhatsAppNumbers.get(providerId);
+  if(!providerWhatsApp) {
+    $("#bookingStatus").textContent="This provider has not saved a valid WhatsApp number yet. Please choose another provider or contact support.";
+    return;
+  }
+  const waWindow=window.open("about:blank","_blank");
   const button=$("#submitBookingBtn");
-  button.disabled=true; $("#bookingStatus").textContent="Submitting your request…";
+  button.disabled=true; $("#bookingStatus").textContent="Saving your booking request…";
   try {
     const description=[ "Service: "+service, "Preferred date: "+date, "Preferred time: "+time, "Visit location: "+location, "Client GPS: "+gpsPoint.latitude+", "+gpsPoint.longitude, "Additional details: "+($("#bookingDetails").value.trim()||"None") ].join("\n");
-    const {error}=await supabaseClient.from("bookings").insert({
+    const {data:booking,error}=await supabaseClient.from("bookings").insert({
       client_id:currentProfile.id,provider_id:providerId,service_description:description,service_fee:0
-    });
+    }).select("id").single();
     if(error) throw error;
-    $("#bookingStatus").textContent="Your request has been sent. The provider's response will appear under My service requests. No payment has been taken.";
+    const reference=booking.id.slice(0,8).toUpperCase();
+    const whatsappMessage="Hello. I have submitted a service booking through Health Services Connect. Booking reference: HSC-"+reference+". Please check your provider dashboard for the request details and respond through the platform. Thank you.";
+    const whatsappUrl="https://wa.me/"+providerWhatsApp+"?text="+encodeURIComponent(whatsappMessage);
+    if(waWindow) {
+      waWindow.location.href=whatsappUrl;
+      $("#bookingStatus").textContent="Booking HSC-"+reference+" saved. WhatsApp is opening so you can notify the provider. Your request is also listed under My service requests.";
+    } else {
+      $("#bookingStatus").textContent="Booking HSC-"+reference+" saved, but your browser blocked the WhatsApp window. Please allow pop-ups and try the WhatsApp link again from your booking record.";
+    }
     $("#clientBookingForm").reset();
     await loadClientBookings();
   } catch(err) {
+    if(waWindow) waWindow.close();
     $("#bookingStatus").textContent="Could not submit request: "+(err.message||"Please try again.");
   } finally { button.disabled=false; }
 });
@@ -627,35 +649,17 @@ $("#providerPaymentForm").addEventListener("submit",async e=>{
  }catch(err){st.textContent="Submission failed: "+(err.message||"Please try again.");}
  finally{btn.disabled=false;}
 });
-$("#providerSmsOptIn").addEventListener("change",async e=>{
-  const checkbox=e.currentTarget;
-  checkbox.disabled=true;
-  const {error}=await supabaseClient.rpc("set_provider_sms_opt_in",{p_enabled:checkbox.checked});
-  if(error) {
-    checkbox.checked=!checkbox.checked;
-    $("#providerSmsStatus").textContent="Could not update SMS preference: "+error.message;
-  } else {
-    $("#providerSmsStatus").textContent=checkbox.checked
-      ?"SMS reminders enabled. We will text you 7 days, 3 days and on the subscription expiry date."
-      :"SMS reminders disabled. You can still see renewal dates in your dashboard.";
-  }
-  checkbox.disabled=false;
-});
 async function loadProviderRegistration() {
   const formPanel=$("#providerRegistrationForm");
   const paymentPanel=$("#providerPaymentPanel");
   const status=$("#providerRegistrationStatus");
   status.textContent="Checking your provider registration…";
   const {data,error}=await supabaseClient.from("provider_profiles")
-    .select("service_category,available,credential_verified,registration_fee_status,monthly_subscription_status,subscription_started_at,subscription_last_paid_at,subscription_expires_at,sms_notifications_enabled")
+    .select("service_category,available,credential_verified,registration_fee_status,monthly_subscription_status,subscription_started_at,subscription_last_paid_at,subscription_expires_at")
     .eq("user_id",currentProfile.id).maybeSingle();
   if(error) { status.textContent="Unable to check registration: "+error.message; return; }
   paymentPanel.classList.toggle("hidden",!data);
   if(data) {
-    $("#providerSmsOptIn").checked=!!data.sms_notifications_enabled;
-    $("#providerSmsStatus").textContent=data.sms_notifications_enabled
-      ?"SMS reminders are enabled for this account."
-      :"SMS reminders are currently disabled. Turn them on if you want expiry reminders.";
     formPanel.classList.add("hidden");
     const subscriptionOption=$("#providerPaymentType").querySelector('option[value="provider_subscription"]');
     subscriptionOption.disabled=data.registration_fee_status!=="verified";
@@ -726,6 +730,43 @@ $("#providerRegistrationForm").addEventListener("submit",async e=>{
   } finally { button.disabled=false; }
 });
 
+async function loadWhatsAppPreferences(role) {
+  const prefix=role==="client"?"client":"provider";
+  const input=$("#"+prefix+"WhatsAppPhone");
+  const checkbox=$("#"+prefix+"WhatsAppOptIn");
+  const status=$("#"+prefix+"WhatsAppStatus");
+  if(!input || !checkbox || !currentProfile) return;
+  input.value=currentProfile.whatsapp_phone||currentProfile.phone||"";
+  checkbox.checked=!!currentProfile.whatsapp_notifications_enabled;
+  status.textContent="Your registration phone number is used by default. You can change it here. Automatic WhatsApp notifications will start after the official WhatsApp service is connected.";
+}
+async function saveWhatsAppPreferences(role) {
+  const prefix=role==="client"?"client":"provider";
+  const input=$("#"+prefix+"WhatsAppPhone");
+  const checkbox=$("#"+prefix+"WhatsAppOptIn");
+  const status=$("#"+prefix+"WhatsAppStatus");
+  const phone=normalizeZambianPhone(input.value);
+  if(input.value.trim() && !phone) { status.textContent="Enter a valid Zambian WhatsApp number, e.g. 097xxxxxxx or +26097xxxxxxx."; return; }
+  const button=$("#"+prefix+"WhatsAppSave");
+  button.disabled=true; status.textContent="Saving WhatsApp preferences…";
+  const {data,error}=await supabaseClient.from("profiles")
+    .update({whatsapp_phone:phone||null,whatsapp_notifications_enabled:checkbox.checked})
+    .eq("id",currentProfile.id)
+    .select("phone,whatsapp_phone,whatsapp_notifications_enabled").single();
+  if(error) status.textContent="Could not save WhatsApp preferences: "+error.message;
+  else {
+    currentProfile.phone=data.phone;
+    currentProfile.whatsapp_phone=data.whatsapp_phone;
+    currentProfile.whatsapp_notifications_enabled=data.whatsapp_notifications_enabled;
+    input.value=data.whatsapp_phone||data.phone||"";
+    status.textContent="WhatsApp number and notification preference saved.";
+    if(role==="provider") await loadQualifiedProviders();
+  }
+  button.disabled=false;
+}
+$("#clientWhatsAppForm").addEventListener("submit",e=>{e.preventDefault();saveWhatsAppPreferences("client");});
+$("#providerWhatsAppForm").addEventListener("submit",e=>{e.preventDefault();saveWhatsAppPreferences("provider");});
+
 function showDashboard() {
   document.body.classList.add("logged-in");
   $("#authPanel").classList.add("hidden");
@@ -741,10 +782,10 @@ function showDashboard() {
   $("#adminDashboard").classList.toggle("hidden",!isAdmin);
   $("#roleDashboard").classList.toggle("hidden",true);
   $("#clientDashboard").classList.toggle("hidden",!isClient);
-  if(isClient) { loadQualifiedProviders(); loadClientBookings(); loadClientPrivateDetails(); }
+  if(isClient) { loadQualifiedProviders(); loadClientBookings(); loadClientPrivateDetails(); loadWhatsAppPreferences("client"); }
   $("#providerRegistration").classList.toggle("hidden",!isProvider);
   if(isAdmin) loadAdminOverview();
-  if(isProvider) loadProviderRegistration();
+  if(isProvider) { loadProviderRegistration(); loadWhatsAppPreferences("provider"); }
 }
 $("#logoutBtn").addEventListener("click",async()=>{
   if(supabaseClient) await supabaseClient.auth.signOut();
